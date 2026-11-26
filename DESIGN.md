@@ -1,6 +1,6 @@
 # DevFlow 상세 설계
 
-> 상태: 화면 설계 확정 · 데이터 모델 설계 초안  
+> 상태: 화면 설계 확정 · 논리 ERD 작성 완료 · 관계형 스키마 상세화 진행 전
 > 범위: 화면 상세, 사용자·권한, 업무 규칙, 데이터, 검증 기준, 애플리케이션 구조, 운영·관측  
 > 구현/퍼블리싱은 이 설계의 검토가 끝난 뒤 시작한다.
 
@@ -62,32 +62,32 @@ DevFlow는 한 팀이 여러 프로젝트의 개발 작업을 관리하고, 애�
 
 ### 3.1 권한 단위
 
-- `ADMIN`: 팀 최고 관리자. 계정 활성/비활성, 전역 역할 부여, 모든 프로젝트·작업·첨부·이력 관리, 프로젝트 매니저 지정, 운영 상태 요약 조회를 수행한다. 일반 프로젝트 참여 신청과 초대는 해당 프로젝트 매니저가 처리한다. 마지막 활성 ADMIN을 강등/비활성화할 수 없고 자신의 권한을 낮출 수 없다.
+- `ADMIN`: 전역 계정 활성/비활성, 전역 역할 관리, 프로젝트 생성, 프로젝트 매니저 지정·회수, 프로젝트 메타데이터 조회, 운영 상태 요약을 담당한다. 일반 가입 신청과 초대는 프로젝트 매니저가 처리한다. 마지막 활성 ADMIN을 강등/비활성화할 수 없고 자기 권한을 낮출 수 없다.
 - `USER`: 일반 계정. 프로젝트별 접근은 활성 프로젝트 참여 관계가 있어야 가능하다.
-- 프로젝트별 `ProjectMembership.projectRole`은 `PARTICIPANT` 또는 `PROJECT_MANAGER`다. `PROJECT_MANAGER`는 프로젝트 매니저로서 프로젝트 설정·멤버·모듈 및 모듈 책임자 지정·작업·작업 책임자/참여자 배정·레이블을 관리하지만 팀 계정이나 전역 권한, 다른 프로젝트는 관리하지 못한다.
-- 프로젝트 매니저는 프로젝트 전체를 관리한다. 모듈 책임자는 프로젝트 안의 특정 모듈을 관리한다. 작업 책임자는 개별 작업의 진행과 완료를 책임지는 한 사람이고, 작업 참여자는 그 작업에 함께 기여하는 여러 사람이다. 모듈 책임자도 작업 책임자나 작업 참여자를 겸할 수 있다.
+- 프로젝트별 `ProjectMembership.projectRole`은 `PARTICIPANT` 또는 `PROJECT_MANAGER`다. 한 프로젝트에 프로젝트 매니저를 여러 명 지정할 수 있고, 활성 프로젝트 매니저가 항상 한 명 이상 있어야 한다. 마지막 활성 매니저를 회수하거나 멤버십 비활성화하려면 먼저 다른 매니저를 지정한다. 프로젝트 매니저는 프로젝트 설정·참여자·모듈·모듈 책임자·작업 배정 등을 관리하며 다른 프로젝트나 전역 계정 권한은 관리하지 못한다.
+- 모듈 책임자는 프로젝트 안의 특정 모듈을 관리한다. 작업 책임자는 개별 작업의 진행과 완료를 책임지는 한 사람이고, 작업 참여자는 그 작업에 함께 기여하는 여러 사람이다. 작업 책임자는 참여자 목록에 중복 등록하지 않는다. 모듈 책임자는 작업 책임자나 작업 참여자를 겸할 수 있다.
+
+**확정된 ADMIN 프로젝트 데이터 범위:** ADMIN은 모든 프로젝트의 기본 정보와 운영 요약을 조회하고, 전역 계정·권한 관리, 프로젝트 생성과 매니저 지정을 담당한다. 작업·댓글·첨부·상세 이력은 해당 프로젝트의 활성 참여 권한이 있을 때만 이용한다. 초기 버전에는 예외 열람 기능을 두지 않는다. 프로젝트 전체 콘텐츠를 상시 공개하지 않아 프로젝트 매니저의 책임 범위와 협업 기록의 접근 범위를 분명히 한다.
 
 ### 3.2 권한 행렬
 
-| 동작 | 비로그인 | 프로젝트 참여자 | 프로젝트 매니저 | 팀 ADMIN |
+ADMIN 열은 확정된 범위다. 프로젝트 콘텐츠 접근은 해당 프로젝트의 활성 참여 권한을 기준으로 한다.
+
+| 동작 | 비로그인 | 프로젝트 참여자 | 프로젝트 매니저 | ADMIN |
 |---|---:|---:|---:|---:|
 | 로그인·로그아웃 | 허용 | 허용 | 허용 | 허용 |
-| 프로젝트/작업 조회 | 거부 | 참여 프로젝트만 | 관리 프로젝트만 포함 참여 범위 | 전체 |
-| 작업 등록 | 거부 | 참여 프로젝트 | 관리 프로젝트 | 전체 |
-| 작업 주요 속성 수정 | 거부 | 작업 책임자 또는 작업 참여자(참여 범위) | 관리 프로젝트 | 전체 |
-| 작업 상태 변경 | 거부 | 참여 프로젝트 구성원 | 관리 프로젝트 | 전체 |
-| 모듈 관리·책임자 지정 | 거부 | 거부 | 관리 프로젝트에서 가능 | 전체 프로젝트에서 가능 |
-| 작업 책임자 지정 | 거부 | 본인 지정만 | 관리 프로젝트의 활성 참여자 | 해당 프로젝트의 활성 참여자 |
-| 작업 참여자 지정 | 거부 | 본인 추가만 | 관리 프로젝트의 활성 참여자 | 해당 프로젝트의 활성 참여자 |
-| 댓글 작성 | 거부 | 참여 프로젝트 | 관리 프로젝트 | 전체 |
-| 댓글 수정·삭제 | 거부 | 작성자 본인 | 작성자 본인/관리 프로젝트 정책 | 관리자 정책 적용 |
-| 파일 조회·첨부 | 거부 | 참여 프로젝트 | 관리 프로젝트 | 전체 |
-| 프로젝트 설정·멤버 관리 | 거부 | 거부 | 관리 프로젝트 | 전체 |
-| 프로젝트 가입 승인·초대 | 거부 | 거부 | 관리 프로젝트에 한해 허용 | 거부(통상 절차) |
+| 프로젝트 목록·기본 정보 조회 | 거부 | 참여 프로젝트 | 관리 프로젝트 | 전체 프로젝트 메타데이터 |
+| 작업·댓글·파일·상세 이력 조회 | 거부 | 참여 프로젝트 | 관리 프로젝트 | 활성 프로젝트 참여 권한이 있을 때만 |
+| 작업 등록·수정·상태 변경 | 거부 | 참여 프로젝트 내 규칙 적용 | 관리 프로젝트 | 활성 프로젝트 역할 범위만 |
+| 모듈 관리·책임자 지정 | 거부 | 거부 | 관리 프로젝트에서 가능 | 활성 프로젝트 매니저 권한이 있을 때만 |
+| 작업 책임자·참여자 지정 | 거부 | 본인 지정만 | 관리 프로젝트의 활성 참여자 | 활성 프로젝트 매니저 권한이 있을 때만 |
+| 프로젝트 참여 신청 승인·초대 | 거부 | 거부 | 관리 프로젝트에 한해 허용 | 직접 처리하지 않음 |
+| 프로젝트 생성·프로젝트 매니저 지정 | 거부 | 거부 | 거부 | 허용 |
+| 프로젝트 참여자 비활성화·업무 인계 | 거부 | 거부 | 관리 프로젝트 | 직접 처리하지 않음 |
 | 계정·전역 권한 관리 | 거부 | 거부 | 거부 | 허용 |
-| 운영 상태 | 거부 | 거부 | 거부 | 요약 화면만 허용 |
+| 운영 상태 | 거부 | 거부 | 거부 | 요약 화면 허용 |
 
-프로젝트 참여자는 본인을 작업 책임자로 설정하거나 작업 참여자로 추가할 수 있다. 프로젝트 매니저는 관리 프로젝트의 모든 모듈에서, 모듈 책임자는 자신이 맡은 모듈에서 다른 프로젝트 참여자를 작업 책임자나 참여자로 지정할 수 있다. 작업 책임자는 작업 내용과 진행 상태를 관리하고, 모듈 책임자는 자신이 맡은 모듈 안의 작업을 관리한다. 프로젝트 참여자는 작업을 조회하고 댓글을 남길 수 있다. 작업 배정은 권한 검사 후 즉시 적용되며 별도 승인 절차는 두지 않는다.
+프로젝트 참여자는 본인을 작업 책임자로 설정하거나 작업 참여자로 추가할 수 있다. 프로젝트 매니저는 관리 프로젝트의 모든 모듈에서, 모듈 책임자는 자신이 맡은 모듈에서 다른 프로젝트 참여자를 작업 책임자나 작업 참여자로 지정할 수 있다. 작업 책임자는 작업 내용과 진행 상태를 관리하고, 모듈 책임자는 자신이 맡은 모듈 안의 작업을 관리한다. 작업 배정은 권한 검사 후 즉시 적용되며 별도 승인 절차는 두지 않는다.
 
 ### 3.3 보안 규칙
 
@@ -108,7 +108,7 @@ DevFlow는 한 팀이 여러 프로젝트의 개발 작업을 관리하고, 애�
 | 종류 | 기능, 버그, 개선, 운영 요청 중 하나 |
 | 상태 | 할 일, 진행 중, 검토 중, 완료 중 하나. 최초 등록은 할 일 |
 | 우선순위 | 낮음, 보통, 높음, 긴급. 기본값 보통 |
-| 작업 책임자 | 선택. 작업당 한 명이며 프로젝트 활성 참여자만 가능 |
+| 작업 책임자 | 선택. 작업당 한 명이며 프로젝트 활성 참여자만 가능. 작업 참여자 목록과 중복 불가 |
 | 작업 참여자 | 선택. 여러 명 가능하며 모두 프로젝트 활성 참여자여야 함 |
 | 모듈 | 선택. 프로젝트 내 모듈 중 하나; 공통 작업은 미지정 가능 |
 | 시작일 | 선택 |
@@ -153,96 +153,249 @@ DevFlow는 한 팀이 여러 프로젝트의 개발 작업을 관리하고, 애�
 
 ### 5.1 모델링 범위와 역할 분리
 
-초기 버전은 하나의 팀만 운영하므로 별도의 `Team` 엔터티는 두지 않는다. 사용자의 전역 권한과 프로젝트별 권한은 범위가 다르므로 하나의 역할 필드에 합치지 않는다.
+초기 버전은 하나의 팀만 운영하므로 별도의 `Team` 엔터티는 두지 않는다. 사용자 전역 권한과 프로젝트별 권한은 범위가 다르므로 하나의 역할 필드에 합치지 않는다.
 
-- 사용자 전역 역할은 `User.globalRole`로 구분한다. 현재 후보는 일반 계정 `USER`와 서비스 최고 관리자 `ADMIN`이다.
-- 프로젝트 역할은 `ProjectMembership.projectRole`에 둔다. 후보는 `PARTICIPANT`(프로젝트 참여자)와 `PROJECT_MANAGER`(프로젝트 매니저)다.
-- 모듈 책임자는 모듈과 사용자 사이의 프로젝트 범위가 있는 연결이다. `Module.leadUserId`가 같은 프로젝트의 활성 참여자인지 검증한다.
-- 작업 책임자는 작업당 0명 또는 1명이고 `Task.taskOwnerId`로 표현한다. 작업 참여자는 `TaskParticipant` 연결 테이블로 0명 이상을 표현한다.
+- `User.globalRole`: 일반 계정 `USER` 또는 서비스 최고 관리자 `ADMIN`.
+- `ProjectMembership.projectRole`: 프로젝트 참여자 `PARTICIPANT` 또는 프로젝트 매니저 `PROJECT_MANAGER`. 한 프로젝트에 매니저를 여러 명 둘 수 있으며, 프로젝트 매니저 역할도 이 연결에서 관리한다.
+- 모듈 책임자는 모듈당 0~1명이며, 지정 대상은 같은 프로젝트의 활성 프로젝트 참여자여야 한다.
+- 작업 책임자는 작업당 0~1명이고, 작업 참여자는 0명 이상이다. 작업 책임자는 작업 참여자 목록에 중복 등록하지 않는다.
 
 ### 5.2 후보 엔터티
 
 | 엔터티 | 주요 속성(초안) | 책임과 관계 |
 |---|---|---|
 | `User` | id, email, passwordHash, displayName, globalRole, active, createdAt, updatedAt | 로그인 계정과 전역 역할. 이메일은 정규화해 유일하게 관리 |
-| `Project` | id, name, description, status, startDate, dueDate, createdBy, createdAt, updatedAt, archivedAt | 프로젝트 경계. 작업·모듈·멤버십·신청·초대·레이블을 소유 |
-| `ProjectMembership` | projectId, userId, projectRole, status, joinedAt, endedAt | 승인된 프로젝트 참여 관계. projectRole은 PARTICIPANT/PROJECT_MANAGER, `(projectId,userId)` 유일 |
-| `ProjectJoinRequest` | id, projectId, userId, status, requestedAt, reviewedBy, reviewedAt | 공개 가입 사용자의 프로젝트 참여 신청과 검토 이력 |
-| `ProjectInvitation` | id, projectId, invitedEmail, tokenHash, invitedBy, expiresAt, acceptedBy, acceptedAt, revokedAt | 프로젝트 매니저가 발급하는 이메일 대상 초대. 토큰 원문은 저장하지 않음 |
-| `Module` | id, projectId, name, description, leadUserId, createdAt, updatedAt, archivedAt | 한 프로젝트에 속하는 업무 영역. 책임자는 선택적으로 한 명 지정 |
-| `Task` | id, projectId, moduleId, title, description, type, status, priority, taskOwnerId, createdBy, startDate, dueDate, archivedAt, createdAt, updatedAt, version | 프로젝트에 속하고 모듈은 선택. 책임자는 0~1명. `version`은 동시 수정 감지용 |
-| `TaskParticipant` | taskId, userId, addedBy, joinedAt | 작업 참여자 연결. `(taskId,userId)` 유일 |
+| `Project` | id, name, description, status, joinPolicy, startDate, dueDate, createdBy, createdAt, updatedAt, archivedAt | 프로젝트 경계. `joinPolicy`는 `INVITE_ONLY` 또는 `APPLICATION_AND_INVITE` |
+| `ProjectMembership` | projectId, userId, projectRole, status, joinedAt, endedAt | 현재 프로젝트 참여 관계. 프로젝트 역할은 PARTICIPANT/PROJECT_MANAGER. `(projectId,userId)` 유일. 제거 시 비활성화 |
+| `ProjectJoinRequest` | id, projectId, userId, status, requestedAt, reviewedBy, reviewedAt, closedReason | 프로젝트 참여 신청 시도와 검토 이력. 거절 후 재신청은 새 행으로 보존 |
+| `ProjectMembershipHistory` | id, projectId, userId, actorId, action, oldRole, newRole, details, createdAt | 승인·초대 수락·역할 변경·비활성화·재활성화 감사 기록. 추가 전용 |
+| `ProjectInvitation` | id, projectId, invitedEmail, tokenHash, invitedBy, expiresAt, acceptedBy, acceptedAt, revokedAt | 프로젝트 매니저가 발급하는 초대. 토큰 원문은 저장하지 않음 |
+| `Module` | id, projectId, name, normalizedName, description, leadUserId, createdAt, updatedAt, archivedAt | 프로젝트 소속 업무 영역. 이름은 프로젝트 내에서 대소문자를 구분하지 않고 유일 |
+| `Task` | id, projectId, moduleId, title, description, type, status, priority, taskOwnerId, createdBy, startDate, dueDate, archivedAt, createdAt, updatedAt, version | 프로젝트 소속 작업, 모듈은 선택. 책임자는 0~1명. `version`은 동시 수정 감지용 |
+| `TaskParticipant` | taskId, userId, addedBy, joinedAt | 작업 참여자 연결. `(taskId,userId)` 유일하고 작업 책임자와 중복 불가 |
 | `Label` | id, projectId, name, color | 프로젝트 안에서 관리하는 레이블 |
 | `TaskLabel` | taskId, labelId | 작업과 레이블의 다대다 연결 |
 | `Comment` | id, taskId, authorId, body, createdAt, updatedAt, deletedAt | 작업 댓글과 선택적 소프트 삭제 정보 |
 | `Attachment` | id, taskId, uploaderId, originalName, storageKey, mediaType, sizeBytes, checksum, createdAt | 파일 메타데이터. 실제 바이너리는 외부 저장소에 보관 |
-| `TaskHistory` | id, taskId, actorId, fieldName, oldValue, newValue, traceId, createdAt | 작업 변경을 추가 전용으로 기록 |
-| `Notification` | id, recipientId, taskId, type, message, readAt, createdAt | 앱 내 수신함 항목. 작업이 없는 시스템 알림도 허용할지 구현 설계에서 결정 |
+| `TaskHistory` | id, taskId, actorId, fieldName, oldValue, newValue, traceId, createdAt | 작업 변경을 추가 전용으로 기록. 일반 프로젝트 매니저도 삭제할 수 없음 |
+| `Notification` | id, recipientId, taskId, type, message, readAt, createdAt | 앱 내 수신함 항목. 작업이 없는 시스템 알림 허용 여부는 후속 결정 |
 | `TaskReminderPreference` | taskId, userId, enabled, leadTimeMinutes, createdAt, updatedAt | 사용자별 작업 마감 알림 설정. `(taskId,userId)` 유일 |
 
 ### 5.3 관계와 카디널리티
 
-```text
-User 1 ── N ProjectMembership N ── 1 Project
-User 1 ── N ProjectJoinRequest N ── 1 Project
-User 1 ── N ProjectInvitation N ── 1 Project
-Project 1 ── N Module
-Project 1 ── N Task
-Project 1 ── N Label
-Module 0..1 ── N Task
-User 0..1 ── N Module                (모듈 책임자)
-User 0..1 ── N Task                  (작업 책임자)
-Task 1 ── N TaskParticipant N ── 1 User
-Task 1 ── N Comment
-Task 1 ── N Attachment
-Task 1 ── N TaskHistory
-Task 1 ── N TaskReminderPreference N ── 1 User
-Task N ── M Label                    (TaskLabel 경유)
-User 1 ── N Notification
+#### 논리 ERD
+
+```mermaid
+erDiagram
+    USER {
+        identifier id PK
+        string email UK
+        string globalRole
+        boolean active
+    }
+    PROJECT {
+        identifier id PK
+        identifier createdBy FK
+        string name
+        string joinPolicy
+        string status
+        datetime archivedAt
+    }
+    PROJECT_MEMBERSHIP {
+        identifier projectId PK, FK
+        identifier userId PK, FK
+        string projectRole
+        string status
+        datetime joinedAt
+        datetime endedAt
+    }
+    PROJECT_MEMBERSHIP_HISTORY {
+        identifier id PK
+        identifier projectId FK
+        identifier userId FK
+        identifier actorId FK
+        string action
+        string details
+        datetime createdAt
+    }
+    PROJECT_JOIN_REQUEST {
+        identifier id PK
+        identifier projectId FK
+        identifier userId FK
+        identifier reviewedBy FK
+        string status
+        datetime requestedAt
+        datetime reviewedAt
+    }
+    PROJECT_INVITATION {
+        identifier id PK
+        identifier projectId FK
+        identifier invitedBy FK
+        identifier acceptedBy FK
+        string invitedEmail
+        string tokenHash UK
+        datetime expiresAt
+        datetime acceptedAt
+        datetime revokedAt
+    }
+    MODULE {
+        identifier id PK
+        identifier projectId FK
+        identifier leadUserId FK
+        string name
+        string normalizedName
+        datetime archivedAt
+    }
+    TASK {
+        identifier id PK
+        identifier projectId FK
+        identifier moduleId FK
+        identifier taskOwnerId FK
+        identifier createdBy FK
+        string title
+        string type
+        string status
+        string priority
+        date dueDate
+        datetime archivedAt
+        integer version
+    }
+    TASK_PARTICIPANT {
+        identifier taskId PK, FK
+        identifier userId PK, FK
+        identifier addedBy FK
+        datetime joinedAt
+    }
+    LABEL {
+        identifier id PK
+        identifier projectId FK
+        string name
+        string color
+    }
+    TASK_LABEL {
+        identifier taskId PK, FK
+        identifier labelId PK, FK
+    }
+    COMMENT {
+        identifier id PK
+        identifier taskId FK
+        identifier authorId FK
+        string body
+        datetime deletedAt
+    }
+    ATTACHMENT {
+        identifier id PK
+        identifier taskId FK
+        identifier uploaderId FK
+        string storageKey
+        string mediaType
+        integer sizeBytes
+    }
+    TASK_HISTORY {
+        identifier id PK
+        identifier taskId FK
+        identifier actorId FK
+        string fieldName
+        string oldValue
+        string newValue
+        string traceId
+        datetime createdAt
+    }
+    NOTIFICATION {
+        identifier id PK
+        identifier recipientId FK
+        identifier taskId FK
+        string type
+        datetime readAt
+        datetime createdAt
+    }
+    TASK_REMINDER_PREFERENCE {
+        identifier taskId PK, FK
+        identifier userId PK, FK
+        boolean enabled
+        integer leadTimeMinutes
+    }
+
+    USER ||--o{ PROJECT : creates
+    USER ||--o{ PROJECT_MEMBERSHIP : participates
+    PROJECT ||--o{ PROJECT_MEMBERSHIP : has
+    PROJECT_MEMBERSHIP ||--o{ PROJECT_MEMBERSHIP_HISTORY : records
+    USER ||--o{ PROJECT_MEMBERSHIP_HISTORY : changes
+    USER ||--o{ PROJECT_JOIN_REQUEST : submits
+    PROJECT ||--o{ PROJECT_JOIN_REQUEST : receives
+    USER o|--o{ PROJECT_JOIN_REQUEST : reviews
+    PROJECT ||--o{ PROJECT_INVITATION : owns
+    USER ||--o{ PROJECT_INVITATION : issues
+    USER o|--o{ PROJECT_INVITATION : accepts
+    PROJECT ||--o{ MODULE : contains
+    USER o|--o{ MODULE : leads
+    PROJECT ||--o{ TASK : contains
+    MODULE o|--o{ TASK : groups
+    USER o|--o{ TASK : owns
+    USER ||--o{ TASK : creates
+    TASK ||--o{ TASK_PARTICIPANT : includes
+    USER ||--o{ TASK_PARTICIPANT : participates
+    PROJECT ||--o{ LABEL : defines
+    TASK ||--o{ TASK_LABEL : uses
+    LABEL ||--o{ TASK_LABEL : appliedTo
+    TASK ||--o{ COMMENT : has
+    USER ||--o{ COMMENT : writes
+    TASK ||--o{ ATTACHMENT : has
+    USER ||--o{ ATTACHMENT : uploads
+    TASK ||--o{ TASK_HISTORY : records
+    USER ||--o{ TASK_HISTORY : changes
+    USER ||--o{ NOTIFICATION : receives
+    TASK o|--o{ NOTIFICATION : concerns
+    TASK ||--o{ TASK_REMINDER_PREFERENCE : configures
+    USER ||--o{ TASK_REMINDER_PREFERENCE : sets
 ```
 
-- 프로젝트 참여자와 프로젝트는 다대다이며, 연결 정보와 프로젝트 역할은 `ProjectMembership`에 둔다. 사용자의 프로젝트 역할은 서로 독립적이다.
-- 모듈과 작업은 각자 프로젝트를 참조한다. 작업의 모듈이 지정되면 그 모듈은 반드시 같은 프로젝트 소속이어야 한다.
-- 책임자·참여자·모듈 책임자는 지정 시점에 해당 프로젝트의 활성 `ProjectMembership`을 가져야 한다. 활성 여부와 프로젝트 일치는 서비스 규칙으로 검증하고 외래 키로 고아 참조를 방지한다.
-- 참여 신청은 승인되기 전 멤버십을 만들지 않는다. 승인은 `ProjectMembership`을 생성하거나 기존 비활성 멤버십을 활성화한다.
-- 초대 수락은 토큰 해시, 초대 이메일, 만료·취소·사용 여부를 검증한 후 멤버십을 만든다. 초대 토큰은 한 번만 사용할 수 있다.
+- 프로젝트 매니저도 `ProjectMembership`의 한 역할이므로 한 프로젝트에 여러 명 지정할 수 있다. 프로젝트마다 활성 매니저가 한 명 이상 있어야 한다.
+- 한 프로젝트의 `joinPolicy`는 생성 시 초대만 허용(`INVITE_ONLY`)하거나 참여 신청과 초대를 모두 허용(`APPLICATION_AND_INVITE`)하는 방식 중 선택한다. 이후 프로젝트 매니저가 변경할 수 있고, 신청을 닫아도 이미 접수된 대기 신청은 유지해 처리한다.
+- 참여 신청은 승인 전 멤버십을 만들지 않는다. 승인 전 신청 상태는 `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`로 관리한다. 거절 이력을 보존하고 재신청하면 새 신청 행을 만든다. 동일 사용자·프로젝트의 `PENDING` 신청은 하나만 허용한다.
+- 프로젝트에서 신청과 초대가 모두 허용되더라도 동일 사용자의 프로젝트 멤버십은 한 번만 만든다. 초대 수락으로 멤버십이 먼저 생성되면 대기 신청은 `CANCELLED` 처리하고, 신청 승인으로 멤버십이 먼저 생성되면 미사용 초대는 폐기한다.
+- 초대 수락은 토큰 해시, 초대 이메일, 만료·취소·사용 여부를 검증한 뒤 멤버십을 만든다. 초대 토큰은 한 번만 사용할 수 있다.
+- 모듈과 작업은 각각 프로젝트를 참조한다. 작업의 모듈이 지정되면 그 모듈은 반드시 같은 프로젝트 소속이어야 한다.
+- 책임자·참여자·모듈 책임자는 지정 시점에 해당 프로젝트의 활성 참여 관계를 가져야 한다. 작업 책임자와 작업 참여자 관계는 서로 겹치지 않는다. 기존 참여자를 작업 책임자로 바꾸면 작업 참여자 연결을 함께 제거한다.
+- 프로젝트 참여자 비활성화는 `ProjectMembership.status=INACTIVE`와 `endedAt`으로 기록하며 실제 데이터는 삭제하지 않는다. 매니저는 비활성화 전에 해당 사용자가 책임자인 미완료 작업을 확인하고, 활성 참여자 한 명에게 일괄 재배정하거나 책임자를 미지정으로 두는 방법을 선택한다. 완료 작업의 담당 정보는 보존한다. 비활성 사용자는 `TaskParticipant`에서 제거하고, 각 작업 변경은 `TaskHistory`에 남긴다. 해당 사용자가 모듈 책임자라면 비활성화 전에 다른 활성 참여자를 지정하거나 모듈 책임자를 미지정으로 변경한다. 작업·모듈 인계와 멤버십 상태 변경은 `ProjectMembershipHistory`에 기록한다. 사용자는 재승인 전까지 접근하거나 신규 배정 대상이 될 수 없다.
 
 ### 5.4 무결성·인덱스 후보
 
 - 외래 키와 필수 여부는 데이터베이스 제약으로 보장한다. 이메일은 정규화한 값에 유일 제약을 둔다.
 - `ProjectMembership(project_id,user_id)`, `TaskParticipant(task_id,user_id)`, `TaskLabel(task_id,label_id)`, `TaskReminderPreference(task_id,user_id)`는 각각 중복 연결을 막는다.
-- 같은 프로젝트 안의 레이블 이름 중복은 허용하지 않는 방향을 제안한다. 모듈 이름 중복 정책은 미확정이다.
-- 프로젝트와 모듈, 프로젝트와 작업의 관계가 서로 다른 프로젝트를 가리키지 않도록 서비스 검증을 기본으로 하고, 가능한 관계는 복합 외래 키로 보강한다.
-- 재신청 이력을 보존하면서 같은 사용자의 동일 프로젝트 대기 신청은 하나만 허용하는 방안을 제안한다. PostgreSQL 부분 유일 인덱스 등 구체적인 제약 방식은 신청 상태를 확정한 뒤 정한다.
+- 모듈 이름은 앞뒤 공백 제거와 대소문자 정규화 후 프로젝트별 유일 제약을 둔다. PostgreSQL에서는 정규화 컬럼 또는 `lower(name)` 기반 유일 인덱스를 검토한다.
+- 프로젝트 내 레이블 이름도 중복되지 않도록 하는 방안을 제안한다.
+- 동일 프로젝트·사용자의 대기 신청을 한 건으로 제한하되, 거절·취소 이력을 보존할 수 있도록 부분 유일 인덱스를 검토한다.
+- 프로젝트와 모듈, 프로젝트와 작업의 관계가 다른 프로젝트를 가리키지 않도록 서비스 검증을 기본으로 하고 가능한 관계는 복합 외래 키로 보강한다.
 - 주요 조회 인덱스 후보는 `ProjectMembership(user_id,status)`, `Task(project_id,status,due_date)`, `Task(project_id,task_owner_id)`, `Task(module_id,status)`, `Task(updated_at)`, `Notification(recipient_id,read_at,created_at)`이다. 실제 쿼리와 실행 계획을 바탕으로 조정한다.
-- 작업에 사용자별 알림 설정이 없으면 기본값 24시간 전을 적용한다. 사용자가 기본값을 바꾼 경우 프로젝트/서비스 전역 기본값과 구별해 저장할지 여부는 알림 정책 확정 시 결정한다.
-- 보관은 `archivedAt` 또는 명시적 상태로 관리하고 참조와 이력을 보존한다. 영구 삭제 및 연결 레코드 정리 정책은 구현 설계에서 정한다.
+- 작업별 알림 설정이 없으면 기본값 24시간 전을 적용한다. 사용자가 작업별로 변경하거나 끈 값만 저장한다.
+- `ProjectMembershipHistory`와 `TaskHistory`는 변경 이력 보존용이며 일반 프로젝트 매니저가 삭제할 수 없다.
+- `TaskHistory`는 생성 후 수정·삭제하지 않는다. 프로젝트 매니저의 참여자 제거 권한은 멤버십 접근 중단을 뜻하며 과거 기록 삭제 권한을 포함하지 않는다. 댓글·첨부의 숨김/삭제 권한은 이력 보존과 별도 정책으로 다룬다.
 - ID 자료형, 생성 시각 표준(UTC), enum 저장 방식, `oldValue/newValue`의 DB 형식은 PostgreSQL/JPA 매핑 설계에서 정한다.
 
-### 5.5 아직 확정이 필요한 모델 규칙
+### 5.5 확정된 정책 반영
 
-1. 한 프로젝트에 프로젝트 매니저를 여러 명 지정할 수 있는가? 현재 `ProjectMembership` 구조는 여러 명을 지원하며, 운영 안정성 측면에서는 복수 매니저를 권장한다.
-2. 작업 책임자를 작업 참여자에도 중복 등록할 수 있는가? 현재 두 관계는 별도로 표현되므로 중복 가능성이 있다. 책임자는 참여자 목록에서 제외할지 규칙이 필요하다.
-3. ADMIN의 프로젝트 데이터 접근은 전체 조회·수정까지 포함하는가, 아니면 계정·전역 권한·프로젝트 매니저 지정에 한정하는가? 계획 문서와 상세 설계의 범위가 다르게 읽힐 수 있어 권한 행렬을 대조해 확정해야 한다.
-4. 거절된 참여 신청 후 재신청을 허용할지, 초대와 신청이 같은 프로젝트에서 동시에 존재할 수 있는지 정해야 한다.
-5. 프로젝트 멤버를 제거한 뒤 기존 작업의 책임자·참여자·댓글·이력을 어떻게 보존하고 표시할지 정해야 한다. 기본 제안은 멤버십을 비활성화하고 과거 기록은 보존하는 것이다.
-6. 같은 프로젝트 안에서 모듈 이름 중복을 허용할지 정해야 한다.
+- ADMIN은 모든 프로젝트의 기본 정보·운영 요약과 전역 관리 기능을 이용한다. 프로젝트 업무 콘텐츠는 해당 프로젝트의 활성 참여 권한이 있어야 조회할 수 있다.
+- 프로젝트 매니저는 생성 후에도 참여 방식을 초대 전용과 신청·초대 허용 사이에서 변경할 수 있다. 신청을 닫기 전에 접수된 대기 신청은 이력을 보존하고 계속 검토할 수 있다.
+- 프로젝트 참여자를 비활성화할 때 관리자는 미완료 작업의 책임자를 활성 참여자 한 명에게 일괄 재배정하거나 미지정으로 두는 방법을 선택한다. 완료된 작업의 담당 정보와 과거 작업·댓글·첨부 메타데이터·이력은 보존한다.
+- 참여 신청 거절 후 재신청, 한 프로젝트의 복수 매니저, 작업 책임자와 참여자의 중복 금지, 프로젝트 내 모듈 이름 유일 규칙을 적용한다.
 
-이 초안은 화면 설계와 기능 요구사항에서 도출한 개념 모델이다. 위 미확정 규칙을 검토한 뒤 ERD, 컬럼 자료형·제약, JPA 연관관계와 조회 인덱스를 확정한다.
+개념 데이터 모델과 위 업무 정책은 확정했다. 다음은 관계를 ERD로 정리하고 컬럼 자료형·복합 제약·JPA 연관관계를 구체화하는 단계다.
 ## 6. 요구사항 검증 기준
 
 | ID | 요구사항 | 검증 가능한 완료 조건 |
 |---|---|---|
 | AUTH-01 | 로그인 | 유효 자격 증명은 세션을 만들고, 잘못된 자격 증명은 일반화된 오류를 보여주며 비밀 정보를 노출하지 않는다. |
 | AUTH-02 | 접근 제어 | 비로그인은 보호 화면에서 로그인으로 유도되고, 로그인 후 원래 경로를 복원한다. |
-| AUTH-03 | 역할 | 일반 계정(USER)이 관리자 URL을 직접 요청해도 403 또는 안전한 접근 거부가 발생하고 데이터가 변경되지 않는다. |
-| AUTH-04 | 프로젝트 가입 승인 | 신청자는 프로젝트 매니저 승인 전 해당 프로젝트 데이터에 접근할 수 없고, 매니저 초대는 관리 프로젝트에만 유효하며 만료·재사용이 거부된다. |
-| PROJ-01 | 프로젝트 범위 | 비멤버가 프로젝트·작업·첨부 ID를 직접 요청해도 조회/변경이 차단된다. |
+| AUTH-03 | 역할 | 일반 계정(USER)이 관리자 URL을 직접 요청해도 403 또는 안전한 접근 거부가 발생하고 데이터가 변경되지 않는다. ADMIN도 활성 프로젝트 역할이 없으면 작업·댓글·첨부·상세 이력을 조회할 수 없고, 프로젝트 기본 정보와 운영 요약만 볼 수 있다. |
+| AUTH-04 | 프로젝트 가입 승인 | 초대 전용 프로젝트는 공개 신청을 받지 않고, 신청·초대 허용 프로젝트는 두 경로를 제공한다. 참여 방식 변경 후에도 기존 대기 신청은 유지된다. 거절 후 재신청이 가능하고, 승인 전에는 프로젝트 데이터에 접근할 수 없으며, 초대 만료·재사용은 거부된다. |
+| PROJ-01 | 프로젝트 범위 | 비활성 멤버십 사용자가 프로젝트·작업·첨부 ID를 직접 요청해도 조회/변경이 차단되고, 기존 작업·댓글·첨부 메타데이터·이력은 보존된다. |
+| PROJ-02 | 참여자 비활성화 | 비활성화 처리에서 미완료 작업 책임자를 선택한 활성 참여자에게 일괄 재배정하거나 미지정할 수 있다. 해당 사용자의 참여자 연결은 제거되고 각 변경 이력이 남으며 완료 작업 기록은 유지된다. |
 | TASK-01 | 작업 입력 | 제목 길이, 필수값, 날짜 순서 위반은 저장되지 않고 필드 오류가 표시된다. |
 | TASK-02 | 검색 | 키워드와 상태·종류·우선순위·작업 책임자·모듈 조건을 조합하면 모든 조건을 만족하는 작업만 반환된다. |
 | TASK-03 | 페이지네이션 | 페이지 이동 후 필터와 정렬이 유지되고, 결과가 중복·누락 없이 페이지 단위로 분할된다. |
-| MOD-01 | 모듈 관리 | 프로젝트 매니저가 모듈을 생성하고 활성 프로젝트 참여자 한 명을 모듈 책임자로 지정할 수 있다. 다른 프로젝트 사용자는 지정할 수 없다. 모듈 책임자는 자신이 맡은 모듈의 작업만 관리한다. |
-| TASK-04 | 책임자·참여자 | 작업은 책임자 0~1명, 참여자 0명 이상을 가지며 모두 해당 프로젝트의 활성 참여자여야 한다. 일반 참여자는 본인만 지정 가능하고 프로젝트 매니저/해당 모듈 책임자는 권한 범위의 참여자를 지정할 수 있다. |
+| MOD-01 | 모듈 관리 | 프로젝트 매니저가 중복되지 않는 프로젝트 내 모듈을 생성하고 활성 프로젝트 참여자 한 명을 모듈 책임자로 지정할 수 있다. 다른 프로젝트 사용자는 지정할 수 없다. 모듈 책임자는 자신이 맡은 모듈의 작업만 관리한다. |
+| TASK-04 | 책임자·참여자 | 작업은 책임자 0~1명, 참여자 0명 이상을 가지며 모두 해당 프로젝트의 활성 참여자여야 한다. 책임자는 참여자 목록에 중복될 수 없다. 일반 참여자는 본인만 지정 가능하고 프로젝트 매니저/해당 모듈 책임자는 권한 범위의 참여자를 지정할 수 있다. |
 | FLOW-01 | 상태 전이 | 표에 없는 전이는 거부되고 현재 값·이력은 유지되며, 허용 전이는 작업과 이력을 함께 저장한다. |
 | HIST-01 | 변경 이력 | 변경 필드마다 행위자, UTC 시각, 이전/새 값, traceId를 확인할 수 있다. |
 | FILE-01 | 파일 정책 | 허용 유형·크기 파일은 권한자에게만 내려받기 가능하고, 차단 형식·초과 크기는 저장되지 않는다. |
@@ -316,11 +469,3 @@ User 1 ── N Notification
 4. 엔드포인트, 예외 응답, 권한 규칙과 검증 항목을 상세화한다.
 5. 그 다음 퍼블리싱을 시작하고 화면 흐름을 확인한다.
 6. 화면 승인 후 백엔드 및 운영 기능을 단계별로 구현한다.
-
-
-
-
-
-
-
-

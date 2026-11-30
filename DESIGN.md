@@ -115,7 +115,9 @@ ADMIN 열은 확정된 범위다. 프로젝트 콘텐츠 접근은 해당 프로
 | 마감일 | 선택. 시작일이 있으면 시작일보다 빠를 수 없음 |
 | 레이블 | 프로젝트 안에서 관리되는 선택 레이블, 작업당 최대 10개 |
 
-삭제 대신 보관(아카이브)을 기본으로 하여 변경 이력과 참조를 보존한다. 영구 삭제는 초기 화면 기능에서 제외하고 관리자 데이터 정리 정책으로 둔다.
+프로젝트·모듈·작업은 삭제 대신 보관(아카이브)을 기본으로 한다. 계정 영구 삭제 기능은 제공하되, 업무 이력의 참조를 보존하기 위해 사용자 행 자체는 물리 삭제하지 않는다. 계정은 비식별 상태로 전환하고 로그인 자격 증명·이메일 등 개인 식별 정보를 제거한다.
+
+계정 삭제 시에는 로그인 세션, 해당 사용자의 대기 참여 신청, 해당 이메일을 대상으로 한 미사용 초대 링크를 무효화한다. 사용자의 모든 프로젝트 멤버십을 비활성화하고 작업 참여자 연결을 제거한다. 미완료 작업 책임자는 각 프로젝트 매니저가 활성 참여자에게 재배정하거나 미지정으로 두며, 모듈 책임자도 다른 활성 참여자에게 넘기거나 비운다. 삭제 대상이 마지막 활성 프로젝트 매니저인 프로젝트는 후임 매니저를 지정할 때까지 계정 삭제를 완료하지 않는다. 프로젝트 생성자·과거 작업 책임자·댓글 작성자·첨부 업로더·이력 행위자 참조는 비식별 계정 행을 통해 보존한다. 완료 작업과 댓글·첨부 파일은 계정 삭제만으로 제거하지 않는다.
 
 ### 4.2 상태 전이
 
@@ -164,22 +166,23 @@ ADMIN 열은 확정된 범위다. 프로젝트 콘텐츠 접근은 해당 프로
 
 | 엔터티 | 주요 속성(초안) | 책임과 관계 |
 |---|---|---|
-| `User` | id, email, passwordHash, displayName, globalRole, active, createdAt, updatedAt | 로그인 계정과 전역 역할. 이메일은 정규화해 유일하게 관리 |
+| `User` | id, email, passwordHash, displayName, globalRole, accountStatus, deletedAt, deletedBy, createdAt, updatedAt | 로그인 계정과 전역 역할. 삭제 시 개인 식별 정보를 지우고 ID만 이력 참조용으로 보존 |
 | `Project` | id, name, description, status, joinPolicy, startDate, dueDate, createdBy, createdAt, updatedAt, archivedAt | 프로젝트 경계. `joinPolicy`는 `INVITE_ONLY` 또는 `APPLICATION_AND_INVITE` |
-| `ProjectMembership` | projectId, userId, projectRole, status, joinedAt, endedAt | 현재 프로젝트 참여 관계. 프로젝트 역할은 PARTICIPANT/PROJECT_MANAGER. `(projectId,userId)` 유일. 제거 시 비활성화 |
+| `ProjectMembership` | id, projectId, userId, projectRole, status, joinedAt, endedAt | 현재 프로젝트 참여 관계. `id`는 단일 대리 기본키, `(projectId,userId)`는 중복 참여 방지 유니크 제약. 프로젝트 역할은 PARTICIPANT/PROJECT_MANAGER. 제거 시 비활성화 |
 | `ProjectJoinRequest` | id, projectId, userId, status, requestedAt, reviewedBy, reviewedAt, closedReason | 프로젝트 참여 신청 시도와 검토 이력. 거절 후 재신청은 새 행으로 보존 |
-| `ProjectMembershipHistory` | id, projectId, userId, actorId, action, oldRole, newRole, details, createdAt | 승인·초대 수락·역할 변경·비활성화·재활성화 감사 기록. 추가 전용 |
+| `ProjectMembershipHistory` | id, membershipId, actorId, action, oldRole, newRole, details, createdAt | 멤버십 승인·초대 수락·역할 변경·비활성화·재활성화 감사 기록. 지속 보존되는 멤버십을 참조하며 추가 전용 |
 | `ProjectInvitation` | id, projectId, invitedEmail, tokenHash, invitedBy, expiresAt, acceptedBy, acceptedAt, revokedAt | 프로젝트 매니저가 발급하는 초대. 토큰 원문은 저장하지 않음 |
 | `Module` | id, projectId, name, normalizedName, description, leadUserId, createdAt, updatedAt, archivedAt | 프로젝트 소속 업무 영역. 이름은 프로젝트 내에서 대소문자를 구분하지 않고 유일 |
 | `Task` | id, projectId, moduleId, title, description, type, status, priority, taskOwnerId, createdBy, startDate, dueDate, archivedAt, createdAt, updatedAt, version | 프로젝트 소속 작업, 모듈은 선택. 책임자는 0~1명. `version`은 동시 수정 감지용 |
-| `TaskParticipant` | taskId, userId, addedBy, joinedAt | 작업 참여자 연결. `(taskId,userId)` 유일하고 작업 책임자와 중복 불가 |
+| `TaskParticipant` | id, taskId, userId, addedBy, joinedAt | 작업 참여자 연결. `id` 기본키와 `(taskId,userId)` 유니크. 작업 책임자와 중복 불가 |
 | `Label` | id, projectId, name, color | 프로젝트 안에서 관리하는 레이블 |
-| `TaskLabel` | taskId, labelId | 작업과 레이블의 다대다 연결 |
-| `Comment` | id, taskId, authorId, body, createdAt, updatedAt, deletedAt | 작업 댓글과 선택적 소프트 삭제 정보 |
-| `Attachment` | id, taskId, uploaderId, originalName, storageKey, mediaType, sizeBytes, checksum, createdAt | 파일 메타데이터. 실제 바이너리는 외부 저장소에 보관 |
+| `TaskLabel` | id, taskId, labelId | 작업과 레이블의 다대다 연결. `id` 기본키와 `(taskId,labelId)` 유니크 |
+| `Comment` | id, taskId, authorId, body, createdAt, updatedAt, deletedAt, deletedBy, deletionReason | 작업 댓글. 삭제 댓글은 화면에서 숨기고 감사 정보 보존 |
+| `Attachment` | id, taskId, uploaderId, originalName, storageKey, mediaType, sizeBytes, checksum, createdAt, deletedAt, deletedBy, deletionReason, storageDeletedAt | 파일 메타데이터. 삭제된 파일은 내려받을 수 없으며 감사 정보 보존 |
+| `ContentModerationHistory` | id, actorId, commentId, attachmentId, reason, traceId, createdAt | 댓글·첨부 삭제 감사 기록. 추가 전용 |
 | `TaskHistory` | id, taskId, actorId, fieldName, oldValue, newValue, traceId, createdAt | 작업 변경을 추가 전용으로 기록. 일반 프로젝트 매니저도 삭제할 수 없음 |
 | `Notification` | id, recipientId, taskId, type, message, readAt, createdAt | 앱 내 수신함 항목. 작업이 없는 시스템 알림 허용 여부는 후속 결정 |
-| `TaskReminderPreference` | taskId, userId, enabled, leadTimeMinutes, createdAt, updatedAt | 사용자별 작업 마감 알림 설정. `(taskId,userId)` 유일 |
+| `TaskReminderPreference` | id, taskId, userId, enabled, leadTimeMinutes, createdAt, updatedAt | 사용자별 작업 마감 알림 설정. `id` 기본키와 `(taskId,userId)` 유니크 |
 
 ### 5.3 관계와 카디널리티
 
@@ -191,7 +194,9 @@ erDiagram
         identifier id PK
         string email UK
         string globalRole
-        boolean active
+        string accountStatus
+        datetime deletedAt
+        identifier deletedBy FK
     }
     PROJECT {
         identifier id PK
@@ -202,8 +207,9 @@ erDiagram
         datetime archivedAt
     }
     PROJECT_MEMBERSHIP {
-        identifier projectId PK, FK
-        identifier userId PK, FK
+        identifier id PK
+        identifier projectId FK
+        identifier userId FK
         string projectRole
         string status
         datetime joinedAt
@@ -211,8 +217,7 @@ erDiagram
     }
     PROJECT_MEMBERSHIP_HISTORY {
         identifier id PK
-        identifier projectId FK
-        identifier userId FK
+        identifier membershipId FK
         identifier actorId FK
         string action
         string details
@@ -261,8 +266,9 @@ erDiagram
         integer version
     }
     TASK_PARTICIPANT {
-        identifier taskId PK, FK
-        identifier userId PK, FK
+        identifier id PK
+        identifier taskId FK
+        identifier userId FK
         identifier addedBy FK
         datetime joinedAt
     }
@@ -273,13 +279,15 @@ erDiagram
         string color
     }
     TASK_LABEL {
-        identifier taskId PK, FK
-        identifier labelId PK, FK
+        identifier id PK
+        identifier taskId FK
+        identifier labelId FK
     }
     COMMENT {
         identifier id PK
         identifier taskId FK
         identifier authorId FK
+        identifier deletedBy FK
         string body
         datetime deletedAt
     }
@@ -287,9 +295,20 @@ erDiagram
         identifier id PK
         identifier taskId FK
         identifier uploaderId FK
+        identifier deletedBy FK
         string storageKey
         string mediaType
         integer sizeBytes
+        datetime deletedAt
+    }
+    CONTENT_MODERATION_HISTORY {
+        identifier id PK
+        identifier actorId FK
+        identifier commentId FK
+        identifier attachmentId FK
+        string reason
+        string traceId
+        datetime createdAt
     }
     TASK_HISTORY {
         identifier id PK
@@ -310,8 +329,9 @@ erDiagram
         datetime createdAt
     }
     TASK_REMINDER_PREFERENCE {
-        identifier taskId PK, FK
-        identifier userId PK, FK
+        identifier id PK
+        identifier taskId FK
+        identifier userId FK
         boolean enabled
         integer leadTimeMinutes
     }
@@ -340,8 +360,13 @@ erDiagram
     LABEL ||--o{ TASK_LABEL : appliedTo
     TASK ||--o{ COMMENT : has
     USER ||--o{ COMMENT : writes
+    USER o|--o{ COMMENT : moderates
     TASK ||--o{ ATTACHMENT : has
     USER ||--o{ ATTACHMENT : uploads
+    USER o|--o{ ATTACHMENT : moderates
+    USER ||--o{ CONTENT_MODERATION_HISTORY : acts
+    COMMENT o|--o{ CONTENT_MODERATION_HISTORY : records
+    ATTACHMENT o|--o{ CONTENT_MODERATION_HISTORY : records
     TASK ||--o{ TASK_HISTORY : records
     USER ||--o{ TASK_HISTORY : changes
     USER ||--o{ NOTIFICATION : receives
@@ -359,28 +384,106 @@ erDiagram
 - 책임자·참여자·모듈 책임자는 지정 시점에 해당 프로젝트의 활성 참여 관계를 가져야 한다. 작업 책임자와 작업 참여자 관계는 서로 겹치지 않는다. 기존 참여자를 작업 책임자로 바꾸면 작업 참여자 연결을 함께 제거한다.
 - 프로젝트 참여자 비활성화는 `ProjectMembership.status=INACTIVE`와 `endedAt`으로 기록하며 실제 데이터는 삭제하지 않는다. 매니저는 비활성화 전에 해당 사용자가 책임자인 미완료 작업을 확인하고, 활성 참여자 한 명에게 일괄 재배정하거나 책임자를 미지정으로 두는 방법을 선택한다. 완료 작업의 담당 정보는 보존한다. 비활성 사용자는 `TaskParticipant`에서 제거하고, 각 작업 변경은 `TaskHistory`에 남긴다. 해당 사용자가 모듈 책임자라면 비활성화 전에 다른 활성 참여자를 지정하거나 모듈 책임자를 미지정으로 변경한다. 작업·모듈 인계와 멤버십 상태 변경은 `ProjectMembershipHistory`에 기록한다. 사용자는 재승인 전까지 접근하거나 신규 배정 대상이 될 수 없다.
 
-### 5.4 무결성·인덱스 후보
+### 5.4 PostgreSQL 관계형 스키마 초안
+
+#### 공통 매핑 원칙
+
+- 엔터티 식별자는 `BIGINT GENERATED BY DEFAULT AS IDENTITY`로 생성하고 Java에서는 `Long`을 사용한다. 외부에 노출하는 식별자는 API 설계 시 별도 공개 ID 도입 여부를 검토한다.
+- 시각은 PostgreSQL `TIMESTAMPTZ`로 저장하고 애플리케이션과 DB 세션을 UTC로 운용한다. 날짜만 의미하는 일정은 `DATE`로 저장한다.
+- enum은 ordinal이 아닌 `VARCHAR` 코드로 저장하고 허용값은 `CHECK` 제약으로 제한한다. JPA는 `EnumType.STRING`을 사용한다.
+- 문자열은 이메일 254자, 이름 100자, 제목 200자, 상태 코드 30자 등 길이를 명시한다. 설명·댓글·이력 상세처럼 길이가 정해지지 않은 본문은 `TEXT`를 사용한다.
+- 기본 외래 키 삭제 동작은 `RESTRICT`로 두어 업무 기록의 연쇄 삭제를 막는다. 물리 삭제 대신 비활성화·보관·소프트 삭제를 사용한다. 순수 연결 테이블만 부모 삭제가 허용되는 경우 `ON DELETE CASCADE`를 검토한다.
+
+#### 테이블과 컬럼
+
+아래에서 `PK`, `FK`, `UQ`, `NN`은 각각 기본키, 외래키, 유니크, NOT NULL을 뜻한다. `id`는 공통 원칙에 따라 IDENTITY로 생성한다.
+
+| 테이블 | 컬럼 설계 | 주요 제약 |
+|---|---|---|
+| `users` | `id BIGINT PK`; `email VARCHAR(254)`; `password_hash VARCHAR(255)`; `display_name VARCHAR(80) NN`; `global_role VARCHAR(16) NN`; `account_status VARCHAR(16) NN DEFAULT 'ACTIVE'`; `deleted_at TIMESTAMPTZ`; `deleted_by BIGINT FK`; `created_at`, `updated_at TIMESTAMPTZ NN` | `global_role IN ('USER','ADMIN')`; `account_status IN ('ACTIVE','INACTIVE','DELETED')`; ACTIVE/INACTIVE는 이메일·비밀번호 해시 필수 및 `deleted_at IS NULL`; DELETED는 둘 다 NULL·`deleted_at` 필수·화면 이름은 `탈퇴한 사용자`; NULL이 아닌 정규화 이메일 유니크 |
+| `projects` | `id`; `name VARCHAR(100) NN`; `description TEXT`; `status VARCHAR(16) NN`; `join_policy VARCHAR(32) NN`; `start_date DATE`; `due_date DATE`; `created_by BIGINT FK NN`; `created_at`, `updated_at TIMESTAMPTZ NN`; `archived_at TIMESTAMPTZ` | `status IN ('ACTIVE','ARCHIVED')`; `join_policy IN ('INVITE_ONLY','APPLICATION_AND_INVITE')`; 시작일≤마감일 |
+| `project_memberships` | `id`; `project_id BIGINT FK NN`; `user_id BIGINT FK NN`; `project_role VARCHAR(24) NN`; `status VARCHAR(16) NN`; `joined_at TIMESTAMPTZ NN`; `ended_at TIMESTAMPTZ` | `UNIQUE(project_id,user_id)`; 역할 `PARTICIPANT/PROJECT_MANAGER`; 상태 `ACTIVE/INACTIVE`; 활성은 `ended_at IS NULL`, 비활성은 값 존재 |
+| `project_join_requests` | `id`; `project_id`, `user_id BIGINT FK NN`; `status VARCHAR(16) NN`; `requested_at TIMESTAMPTZ NN`; `reviewed_by BIGINT FK`; `reviewed_at TIMESTAMPTZ`; `closed_reason TEXT` | 상태 `PENDING/APPROVED/REJECTED/CANCELLED`; 검토자와 검토 시각은 대기 중에는 NULL, 종료 시 함께 설정; 프로젝트·사용자별 대기 행 부분 유니크 |
+| `project_membership_histories` | `id`; `membership_id BIGINT FK NN`; `actor_id BIGINT FK`; `action VARCHAR(32) NN`; `old_role`, `new_role VARCHAR(24)`; `details JSONB`; `created_at TIMESTAMPTZ NN` | 액션 코드 제한; 추가 전용. 시스템 처리 이벤트는 `actor_id` NULL 허용 |
+| `project_invitations` | `id`; `project_id`, `invited_by BIGINT FK NN`; `invited_email VARCHAR(254) NN`; `token_hash VARCHAR(255) NN`; `expires_at TIMESTAMPTZ NN`; `accepted_by BIGINT FK`; `accepted_at`, `revoked_at TIMESTAMPTZ`; `created_at TIMESTAMPTZ NN` | 토큰 해시 유니크; 수락/취소 상태가 동시에 성립하지 않도록 검증 |
+| `modules` | `id`; `project_id BIGINT FK NN`; `name VARCHAR(100) NN`; `normalized_name VARCHAR(100) NN`; `description TEXT`; `lead_user_id BIGINT FK`; `created_at`, `updated_at TIMESTAMPTZ NN`; `archived_at TIMESTAMPTZ` | `UNIQUE(project_id,normalized_name)`; 프로젝트 내 ID 복합 참조용 `UNIQUE(id,project_id)` |
+| `tasks` | `id`; `project_id BIGINT FK NN`; `module_id BIGINT`; `title VARCHAR(200) NN`; `description TEXT`; `type VARCHAR(24) NN`; `status VARCHAR(24) NN`; `priority VARCHAR(16) NN`; `task_owner_id BIGINT FK`; `created_by BIGINT FK NN`; `start_date`, `due_date DATE`; `archived_at TIMESTAMPTZ`; `created_at`, `updated_at TIMESTAMPTZ NN`; `version BIGINT NN DEFAULT 0` | 모듈이 지정되면 `(module_id,project_id)` → `modules(id,project_id)` 복합 FK; 종류 `FEATURE/BUG/IMPROVEMENT/OPERATIONS`; 상태 `TODO/IN_PROGRESS/IN_REVIEW/DONE`; 우선순위 `LOW/NORMAL/HIGH/URGENT`; 시작일≤마감일 |
+| `task_participants` | `id BIGINT PK`; `task_id`, `user_id BIGINT FK NN`; `added_by BIGINT FK NN`; `joined_at TIMESTAMPTZ NN` | `UNIQUE(task_id,user_id)`; 작업 책임자와 동일한 사용자 금지는 서비스 트랜잭션에서 보장 |
+| `labels` | `id`; `project_id BIGINT FK NN`; `name VARCHAR(50) NN`; `color VARCHAR(7) NN` | 프로젝트별 정규화 이름 유니크; 색상은 `#RRGGBB` 형식 |
+| `task_labels` | `id BIGINT PK`; `task_id`, `label_id BIGINT FK NN` | `UNIQUE(task_id,label_id)`; 프로젝트 불일치는 서비스 검증 |
+| `comments` | `id`; `task_id`, `author_id BIGINT FK NN`; `body TEXT NN`; `created_at`, `updated_at TIMESTAMPTZ NN`; `deleted_at TIMESTAMPTZ`; `deleted_by BIGINT FK`; `deletion_reason TEXT` | 빈 본문 금지는 요청 검증; 삭제는 소프트 삭제. 삭제 시각·행위자·사유를 함께 기록 |
+| `attachments` | `id`; `task_id`, `uploader_id BIGINT FK NN`; `original_name VARCHAR(255) NN`; `storage_key VARCHAR(512) NN`; `media_type VARCHAR(150) NN`; `size_bytes BIGINT NN`; `checksum VARCHAR(128)`; `created_at TIMESTAMPTZ NN`; `deleted_at TIMESTAMPTZ`; `deleted_by BIGINT FK`; `deletion_reason TEXT`; `storage_deleted_at TIMESTAMPTZ` | `size_bytes > 0`; 저장소 키 유니크; 실제 파일은 DB에 저장하지 않음; 삭제 표시된 파일은 다운로드 차단, 바이너리 삭제 완료 시각 기록 |
+| `content_moderation_histories` | `id`; `actor_id BIGINT FK NN`; `comment_id BIGINT FK`; `attachment_id BIGINT FK`; `reason TEXT NN`; `trace_id VARCHAR(64)`; `created_at TIMESTAMPTZ NN` | 댓글 또는 첨부 중 정확히 하나만 지정; 추가 전용 삭제 감사 기록 |
+| `task_histories` | `id`; `task_id BIGINT FK NN`; `actor_id BIGINT FK`; `field_name VARCHAR(40) NN`; `old_value`, `new_value TEXT`; `trace_id VARCHAR(64)`; `created_at TIMESTAMPTZ NN` | 추가 전용; 생성자 NULL은 시스템 이벤트 허용 |
+| `notifications` | `id`; `recipient_id BIGINT FK NN`; `task_id BIGINT FK`; `type VARCHAR(32) NN`; `message TEXT NN`; `read_at TIMESTAMPTZ`; `created_at TIMESTAMPTZ NN` | 앱 내 알림으로 한정. 외부 채널 전달 상태는 후속 `NotificationDelivery` 설계에서 분리 |
+| `task_reminder_preferences` | `id BIGINT PK`; `task_id`, `user_id BIGINT FK NN`; `enabled BOOLEAN NN`; `lead_time_minutes INTEGER`; `created_at`, `updated_at TIMESTAMPTZ NN` | `UNIQUE(task_id,user_id)`; enabled일 때 `lead_time_minutes > 0`; 행이 없으면 24시간 기본값 |
+
+#### 인덱스와 JPA 매핑
+
+- **확정한 원칙:** 자주 쓰는 검색·정렬·조인 경로에 초기 인덱스를 두고, 실제 쿼리와 `EXPLAIN ANALYZE` 결과에 따라 조정한다. 유니크 제약 자체가 인덱스를 생성하므로 같은 컬럼 순서의 중복 인덱스는 추가하지 않는다.
+- 초기 후보는 `project_memberships(user_id,status,project_id)`, `project_join_requests(project_id,requested_at DESC)`, `project_invitations(project_id,expires_at)`, `modules(project_id,archived_at)`, `tasks(project_id,status,due_date,id)`, `tasks(project_id,task_owner_id,status)`, `tasks(module_id,status,due_date)`, `tasks(updated_at DESC,id)`, `task_participants(user_id,task_id)`, `task_labels(label_id,task_id)`, `task_reminder_preferences(user_id,task_id)`, `comments(task_id,created_at,id)`, `attachments(task_id,created_at)`, `task_histories(task_id,created_at,id)`, `content_moderation_histories(created_at,actor_id)`, `notifications(recipient_id,read_at,created_at DESC)`다. 이는 초기 후보이지 조회 분석 전의 최종 목록은 아니다.
+- 첨부 파일 삭제 재시도 작업을 위해 부분 인덱스 `attachments(id) WHERE deleted_at IS NOT NULL AND storage_deleted_at IS NULL`를 둔다.
+- 대기 신청은 `CREATE UNIQUE INDEX ... ON project_join_requests(project_id,user_id) WHERE status='PENDING'` 형태의 부분 유니크 인덱스로 제한한다. 모듈명·레이블명은 저장 전 trim 및 소문자 정규화한 컬럼에 유니크 제약을 둔다.
+- 엔터티는 기본적으로 단방향 `@ManyToOne(fetch = LAZY)`를 사용한다. 반대 방향 컬렉션은 실제 탐색 필요가 명확할 때만 추가하고 기본값인 EAGER 로딩은 피한다. 목록 조회는 용도별 DTO projection을 우선한다.
+- `ProjectMembership`, `TaskParticipant`, `TaskLabel`, `TaskReminderPreference`는 모두 단일 `Long id` 기본키와 업무상 중복을 막는 유니크 제약을 둔다. 연결 엔터티도 복합키 대신 단일 키를 사용해 JPA 매핑·테스트·향후 참조를 단순화한다. 세 연결 엔터티의 pair 유니크 제약은 DB에서 유지한다.
+- `Task`는 `@Version`으로 낙관적 잠금을 적용한다. 책임자와 참여자 연결을 바꾸는 요청도 같은 작업 aggregate의 동시 수정으로 취급해 부모 `Task`의 버전을 함께 확인·증가시킨다. 댓글·이력·알림·멤버십 이력은 목록 진입 시 자동 로딩하지 않고 별도 조회한다.
+- `@Version` 불일치로 저장이 거부되면 요청한 변경 전체를 롤백한다. 화면은 최신 저장값과 사용자가 제출한 입력값을 함께 보여 주고, 최신값을 확인해 다시 편집·저장하게 한다. 자동 덮어쓰기나 자동 병합은 하지 않으며 상태 전이는 최신 상태를 기준으로 다시 검증한다.
+- 활성 프로젝트 참여자 여부, 작업 책임자와 참여자의 중복, 모듈 책임자와 작업 배정 대상의 프로젝트 일치 등 상태를 가로지르는 규칙은 FK/CHECK만으로 보장할 수 없으므로 서비스 계층에서 트랜잭션 안에 검증한다. 프로젝트와 모듈의 소속 일치는 복합 FK로 DB에서도 방어한다.
+
+#### JPA 연관관계 설계
+
+| 엔터티 | JPA 연관관계와 매핑 방식 |
+|---|---|
+| `User` | `deletedBy → User`(nullable) 자기 참조 단방향 `@ManyToOne`; 보유한 프로젝트·작업 컬렉션은 선언하지 않음 |
+| `Project` | `createdBy → User` 단방향 `@ManyToOne` |
+| `ProjectMembership` | `project → Project`, `user → User` 단방향 `@ManyToOne`; 기본키는 `Long id`, 프로젝트·사용자 조합은 DB 유니크 제약 |
+| `ProjectMembershipHistory` | `membership → ProjectMembership`, `actor → User`(nullable) 단방향 `@ManyToOne`; 이력 컬렉션을 멤버십에 자동 로딩하지 않음 |
+| `ProjectJoinRequest` | `project → Project`, `user → User`, `reviewedBy → User`(nullable) 단방향 `@ManyToOne` |
+| `ProjectInvitation` | `project → Project`, `invitedBy → User`, `acceptedBy → User`(nullable) 단방향 `@ManyToOne` |
+| `Module` | `project → Project`, `leadUser → User`(nullable) 단방향 `@ManyToOne` |
+| `Task` | `project → Project`, `module → Module`(nullable), `taskOwner → User`(nullable), `createdBy → User` 단방향 `@ManyToOne`; `@Version`으로 동시 수정 감지 |
+| `TaskParticipant` | `Long id`와 `task → Task`, `user → User`, `addedBy → User` 단방향 `@ManyToOne`; `(task,user)` 유니크 |
+| `Label` | `project → Project` 단방향 `@ManyToOne` |
+| `TaskLabel` | `Long id`와 `task → Task`, `label → Label` 단방향 `@ManyToOne`; `(task,label)` 유니크인 명시적 연결 엔터티 |
+| `Comment` | `task → Task`, `author → User`, `deletedBy → User`(nullable) 단방향 `@ManyToOne` |
+| `Attachment` | `task → Task`, `uploader → User`, `deletedBy → User`(nullable) 단방향 `@ManyToOne` |
+| `TaskHistory` | `task → Task`, `actor → User`(nullable) 단방향 `@ManyToOne`; 생성 후 수정·삭제 금지 |
+| `ContentModerationHistory` | `actor → User`, `comment → Comment` 또는 `attachment → Attachment` 중 하나만 연결. 서비스 생성 시 정확히 하나인지 검증하고 DB CHECK로도 보장 |
+| `Notification` | `recipient → User`, `task → Task`(nullable) 단방향 `@ManyToOne` |
+| `TaskReminderPreference` | `Long id`와 `task → Task`, `user → User` 단방향 `@ManyToOne`; `(task,user)` 유니크 |
+
+- 모든 다대일 연관은 기본 `fetch = LAZY`로 둔다. 기본적으로 역방향 `@OneToMany` 컬렉션을 선언하지 않는다. 예를 들어 `Project.tasks`를 두면 `project.getTasks()`로 편리하게 탐색할 수 있지만 컬렉션 로딩 시점과 크기를 호출자가 통제하기 어려워지고, 직렬화 순환 참조·N+1 조회·예상치 못한 대량 로딩 위험이 생긴다. 필요한 프로젝트→작업 목록은 전용 Repository 쿼리로 조회한다.
+- 목록 조회는 용도별 DTO projection을 기본으로 한다. 작업 목록은 프로젝트·모듈·작업 책임자 같은 단일 연관 데이터를 projection하고, 댓글·첨부·참여자 컬렉션은 목록 쿼리에 조인하지 않는다. 작업 상세는 핵심 정보와 컬렉션별 조회를 분리하고, 대시보드 통계는 엔터티 대신 DB 집계 projection으로 가져온다. `@EntityGraph`/fetch join은 컬렉션이 없는 단건·비페이지 조회에 한정한다.
+- 연결 엔터티는 단일 `Long id`와 pair 유니크 제약을 사용하므로 JPA 복합키 `equals()`/`hashCode()`나 `@MapsId` 매핑을 두지 않는다. `TaskLabel`은 중복 연결을 DB가 차단하고 프로젝트 일치 규칙은 서비스가 검사하는 명시적 엔터티로 둔다.
+- 연관된 데이터를 자동 삭제하는 `CascadeType.REMOVE`와 `orphanRemoval=true`는 기본적으로 사용하지 않는다. `TaskParticipant` 제거는 멤버 비활성화·계정 삭제 흐름에서 서비스가 명시적으로 처리하고, 같은 트랜잭션에서 `TaskHistory`를 기록한다. `TaskLabel` 연결 변경도 서비스가 명시적으로 반영한다. 작업·프로젝트는 물리 삭제가 아닌 보관이 기본이고, 이력은 추가 전용이므로 이 프로젝트에서는 연쇄 삭제의 이점보다 이력 유실 위험이 크다. 소유 엔터티와 수명이 완전히 일치하는 값 객체가 추가되면 그 관계에 한해 생성 cascade를 별도 검토한다.
+- 계정 삭제 처리는 하나의 긴 무차별 연쇄 삭제가 아니라, 선행 검증(마지막 매니저 여부·업무 인계) 후 트랜잭션 안에서 계정 상태 전환, 멤버십 비활성화, 참여 관계 및 개인 알림/설정 정리를 처리한다. 저장소 파일은 업무 기록으로 유지하고, 계정 삭제와 함께 지우지 않는다.
+- 댓글·첨부 조정은 권한 확인, 대상의 `deletedAt/deletedBy/deletionReason` 설정, `ContentModerationHistory` 추가, 대상 작성자/업로더의 앱 내 알림 생성을 같은 DB 트랜잭션으로 처리한다. 본인이 직접 삭제했거나 알림 수신 계정이 DELETED면 알림을 만들지 않는다. 첨부 바이너리 삭제는 DB 커밋 후 실행하고 `storage_deleted_at IS NULL`인 삭제 건을 멱등 처리하는 정리 작업이 재시도해 파일과 DB 상태를 맞춘다.
+- 엔티티 필드는 화면에 직접 노출하지 않고 화면/폼 DTO로 변환한다. 컬렉션 fetch join과 페이지네이션을 함께 사용하지 않는다. 스키마 마이그레이션을 기준으로 DB를 관리하고 Hibernate는 운영에서 `validate`로 매핑 일치 여부를 확인한다.
+
+### 5.5 추가 무결성·운영 규칙
 
 - 외래 키와 필수 여부는 데이터베이스 제약으로 보장한다. 이메일은 정규화한 값에 유일 제약을 둔다.
-- `ProjectMembership(project_id,user_id)`, `TaskParticipant(task_id,user_id)`, `TaskLabel(task_id,label_id)`, `TaskReminderPreference(task_id,user_id)`는 각각 중복 연결을 막는다.
-- 모듈 이름은 앞뒤 공백 제거와 대소문자 정규화 후 프로젝트별 유일 제약을 둔다. PostgreSQL에서는 정규화 컬럼 또는 `lower(name)` 기반 유일 인덱스를 검토한다.
+- 프로젝트 멤버십과 작업 참여자·레이블·알림 설정 연결은 단일 대리 기본키와 업무 키 조합 유니크 제약을 함께 사용한다.
+- 모듈 이름은 앞뒤 공백 제거와 대소문자 정규화 후 프로젝트별 유일 제약을 둔다.
 - 프로젝트 내 레이블 이름도 중복되지 않도록 하는 방안을 제안한다.
 - 동일 프로젝트·사용자의 대기 신청을 한 건으로 제한하되, 거절·취소 이력을 보존할 수 있도록 부분 유일 인덱스를 검토한다.
 - 프로젝트와 모듈, 프로젝트와 작업의 관계가 다른 프로젝트를 가리키지 않도록 서비스 검증을 기본으로 하고 가능한 관계는 복합 외래 키로 보강한다.
-- 주요 조회 인덱스 후보는 `ProjectMembership(user_id,status)`, `Task(project_id,status,due_date)`, `Task(project_id,task_owner_id)`, `Task(module_id,status)`, `Task(updated_at)`, `Notification(recipient_id,read_at,created_at)`이다. 실제 쿼리와 실행 계획을 바탕으로 조정한다.
+- 실제 조회 패턴과 실행 계획에 따라 상세 절의 초기 인덱스 후보를 조정한다.
 - 작업별 알림 설정이 없으면 기본값 24시간 전을 적용한다. 사용자가 작업별로 변경하거나 끈 값만 저장한다.
 - `ProjectMembershipHistory`와 `TaskHistory`는 변경 이력 보존용이며 일반 프로젝트 매니저가 삭제할 수 없다.
-- `TaskHistory`는 생성 후 수정·삭제하지 않는다. 프로젝트 매니저의 참여자 제거 권한은 멤버십 접근 중단을 뜻하며 과거 기록 삭제 권한을 포함하지 않는다. 댓글·첨부의 숨김/삭제 권한은 이력 보존과 별도 정책으로 다룬다.
-- ID 자료형, 생성 시각 표준(UTC), enum 저장 방식, `oldValue/newValue`의 DB 형식은 PostgreSQL/JPA 매핑 설계에서 정한다.
+- `TaskHistory`, `ProjectMembershipHistory`, `ContentModerationHistory`는 생성 후 수정·삭제하지 않는다. 프로젝트 매니저의 참여자 제거 권한은 멤버십 접근 중단을 뜻하며 과거 기록 삭제 권한을 포함하지 않는다.
+- 프로젝트 매니저는 자신이 관리하는 프로젝트의 댓글·첨부를 삭제할 수 있다. 삭제는 댓글 소프트 삭제, 첨부 다운로드 차단 및 저장소 파일 삭제로 처리하고 삭제자·시각·사유를 감사 기록으로 남긴다. 작성자/업로더에게는 삭제 내용 자체를 다시 노출하지 않고 사유를 포함한 앱 내 알림을 보낸다. 본인이 직접 삭제한 경우 알림은 보내지 않는다. ADMIN의 일반 콘텐츠 열람·삭제 권한은 주지 않는다. 신고 기반 ADMIN 중재와 SNS 알림은 초기 범위에서 보류한다.
+- 계정 삭제는 물리 삭제가 아닌 비식별화다. 계정 상태를 `DELETED`로 전환하고 이메일·비밀번호 해시를 제거하며 사용자 ID와 프로젝트 업무 참조는 보존한다. 삭제된 계정은 재활성화할 수 없고 같은 이메일로 새 가입하면 새 사용자 ID를 발급한다. 매니저 승계와 미완료 작업·모듈 책임자 인계를 완료하기 전에는 삭제를 확정하지 않는다.
+- `oldValue/newValue`는 일반 변경 이력에서 문자열로 저장하고, 멤버십 이력의 구조화된 부가 정보는 JSONB로 저장한다.
 
-### 5.5 확정된 정책 반영
+### 5.6 확정된 정책 반영
 
 - ADMIN은 모든 프로젝트의 기본 정보·운영 요약과 전역 관리 기능을 이용한다. 프로젝트 업무 콘텐츠는 해당 프로젝트의 활성 참여 권한이 있어야 조회할 수 있다.
 - 프로젝트 매니저는 생성 후에도 참여 방식을 초대 전용과 신청·초대 허용 사이에서 변경할 수 있다. 신청을 닫기 전에 접수된 대기 신청은 이력을 보존하고 계속 검토할 수 있다.
 - 프로젝트 참여자를 비활성화할 때 관리자는 미완료 작업의 책임자를 활성 참여자 한 명에게 일괄 재배정하거나 미지정으로 두는 방법을 선택한다. 완료된 작업의 담당 정보와 과거 작업·댓글·첨부 메타데이터·이력은 보존한다.
 - 참여 신청 거절 후 재신청, 한 프로젝트의 복수 매니저, 작업 책임자와 참여자의 중복 금지, 프로젝트 내 모듈 이름 유일 규칙을 적용한다.
 
-개념 데이터 모델과 위 업무 정책은 확정했다. 다음은 관계를 ERD로 정리하고 컬럼 자료형·복합 제약·JPA 연관관계를 구체화하는 단계다.
+개념 데이터 모델, 업무 정책, 논리 ERD와 PostgreSQL 컬럼·제약·인덱스 원칙 및 JPA 연관관계 초안을 작성했다. 계정 삭제는 개인 식별 정보를 제거하고 참조용 사용자 행을 보존하며, 콘텐츠 삭제는 프로젝트 매니저의 관리 프로젝트 범위로 제한한다. 댓글·첨부 삭제 감사와 앱 내 알림 정책도 정했다. 현재 JPA 매핑 초안을 검토·확정하는 단계이며, 이후 애플리케이션 구조·요청 흐름·배포 구조를 설계한다.
 ## 6. 요구사항 검증 기준
 
 | ID | 요구사항 | 검증 가능한 완료 조건 |
@@ -389,16 +492,19 @@ erDiagram
 | AUTH-02 | 접근 제어 | 비로그인은 보호 화면에서 로그인으로 유도되고, 로그인 후 원래 경로를 복원한다. |
 | AUTH-03 | 역할 | 일반 계정(USER)이 관리자 URL을 직접 요청해도 403 또는 안전한 접근 거부가 발생하고 데이터가 변경되지 않는다. ADMIN도 활성 프로젝트 역할이 없으면 작업·댓글·첨부·상세 이력을 조회할 수 없고, 프로젝트 기본 정보와 운영 요약만 볼 수 있다. |
 | AUTH-04 | 프로젝트 가입 승인 | 초대 전용 프로젝트는 공개 신청을 받지 않고, 신청·초대 허용 프로젝트는 두 경로를 제공한다. 참여 방식 변경 후에도 기존 대기 신청은 유지된다. 거절 후 재신청이 가능하고, 승인 전에는 프로젝트 데이터에 접근할 수 없으며, 초대 만료·재사용은 거부된다. |
+| AUTH-05 | 계정 영구 삭제 | 삭제 완료 시 이메일·비밀번호·세션이 제거되고 동일 이메일 재가입은 새 사용자 ID를 받는다. 후임 매니저 지정과 작업·모듈 업무 인계 전에는 삭제가 완료되지 않는다. 과거 기록은 비식별 계정으로 남고 FK 참조는 유지된다. |
 | PROJ-01 | 프로젝트 범위 | 비활성 멤버십 사용자가 프로젝트·작업·첨부 ID를 직접 요청해도 조회/변경이 차단되고, 기존 작업·댓글·첨부 메타데이터·이력은 보존된다. |
 | PROJ-02 | 참여자 비활성화 | 비활성화 처리에서 미완료 작업 책임자를 선택한 활성 참여자에게 일괄 재배정하거나 미지정할 수 있다. 해당 사용자의 참여자 연결은 제거되고 각 변경 이력이 남으며 완료 작업 기록은 유지된다. |
 | TASK-01 | 작업 입력 | 제목 길이, 필수값, 날짜 순서 위반은 저장되지 않고 필드 오류가 표시된다. |
 | TASK-02 | 검색 | 키워드와 상태·종류·우선순위·작업 책임자·모듈 조건을 조합하면 모든 조건을 만족하는 작업만 반환된다. |
 | TASK-03 | 페이지네이션 | 페이지 이동 후 필터와 정렬이 유지되고, 결과가 중복·누락 없이 페이지 단위로 분할된다. |
+| TASK-05 | 동시 수정 | 다른 사용자가 먼저 저장한 작업은 오래된 버전으로 덮어쓸 수 없다. 저장은 롤백되고 최신 값과 제출 값을 확인한 뒤 다시 저장할 수 있다. |
 | MOD-01 | 모듈 관리 | 프로젝트 매니저가 중복되지 않는 프로젝트 내 모듈을 생성하고 활성 프로젝트 참여자 한 명을 모듈 책임자로 지정할 수 있다. 다른 프로젝트 사용자는 지정할 수 없다. 모듈 책임자는 자신이 맡은 모듈의 작업만 관리한다. |
 | TASK-04 | 책임자·참여자 | 작업은 책임자 0~1명, 참여자 0명 이상을 가지며 모두 해당 프로젝트의 활성 참여자여야 한다. 책임자는 참여자 목록에 중복될 수 없다. 일반 참여자는 본인만 지정 가능하고 프로젝트 매니저/해당 모듈 책임자는 권한 범위의 참여자를 지정할 수 있다. |
 | FLOW-01 | 상태 전이 | 표에 없는 전이는 거부되고 현재 값·이력은 유지되며, 허용 전이는 작업과 이력을 함께 저장한다. |
 | HIST-01 | 변경 이력 | 변경 필드마다 행위자, UTC 시각, 이전/새 값, traceId를 확인할 수 있다. |
 | FILE-01 | 파일 정책 | 허용 유형·크기 파일은 권한자에게만 내려받기 가능하고, 차단 형식·초과 크기는 저장되지 않는다. |
+| MOD-02 | 댓글·첨부 조정 | 프로젝트 매니저는 관리 프로젝트만 삭제할 수 있다. 삭제자·시각·사유가 추가 전용 감사 기록에 남고 작성자/업로더에게 앱 내 알림이 간다. 삭제된 첨부는 내려받을 수 없고 저장소 파일도 제거된다. 프로젝트 참여 권한이 없는 ADMIN은 콘텐츠를 보거나 삭제할 수 없다. |
 | DASH-01 | 집계 | 테스트 데이터의 상태별·지연·임박 건수와 대시보드 결과가 정의된 날짜 규칙으로 일치한다. |
 | NOTIFY-01 | 마감 알림 | 사용자별 기본값은 24시간 전이며, 작업별 변경 또는 끄기가 저장되고 중복 알림이 생성되지 않는다. |
 | NOTIFY-02 | 알림 채널 확장 | 알림 이벤트 생성과 채널 전송이 분리되어 앱 내 알림 전달이 외부 채널 장애로 실패하지 않는다. |

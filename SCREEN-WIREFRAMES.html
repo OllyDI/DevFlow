@@ -96,12 +96,47 @@
 .wire[data-name="작업 목록"] .task-toolbar{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:0 0 10px}
 .view-label{font-size:11px;color:var(--muted);font-weight:600}
 .stage.mobile-preview .wire[data-name="작업 목록"] .task-toolbar{justify-content:flex-start}
-@media(max-width:600px){.wire[data-name="작업 목록"] .task-toolbar{justify-content:flex-start}}</style></head><body>
-<header class="top"><h1>DevFlow · 화면 와이어프레임</h1><p>검토용 저해상도 화면안 · 탭을 눌러 주요 흐름을 살펴보세요. 프로젝트 코드 표시는 중복 이름 구분을 위한 시안 가정입니다.</p><div class="device-switch" role="group" aria-label="미리보기 화면 크기"><button class="active" data-device="desktop" aria-pressed="true">데스크톱</button><button data-device="mobile" aria-pressed="false">모바일</button></div></header>
+@media(max-width:600px){.wire[data-name="작업 목록"] .task-toolbar{justify-content:flex-start}}
+/* Interactive review screens */
+[hidden]{display:none!important}
+button.btn{font:inherit;font-size:12px;cursor:pointer}
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible{outline:2px solid #345bd8;outline-offset:2px}
+.review-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.bar .review-actions{margin:0}.bar{gap:8px;height:auto;min-height:50px;padding-block:6px}
+.review-body{max-width:720px;margin:auto}.review-body h2{margin-top:0}
+.review-body .panel{margin-top:12px}
+.review-body label,.review-field{display:block;margin:10px 0}
+.review-body input:not([type=checkbox]),.review-body select,.review-body textarea,.review-filter select,.review-filter input,.login-box input{display:block;width:100%;min-width:0;max-width:100%;margin-top:4px;padding:8px;border:1px solid #aab8ca;border-radius:7px;color:var(--ink);background:white;font:inherit}
+.review-field textarea{min-height:60px}.review-body legend{font-weight:700}
+.review-state{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f5f7fc}
+.review-choice{border:1px solid var(--line);padding:12px;border-radius:8px;margin:8px 0}
+.review-choice button{margin-top:6px}
+.review-error{color:#9d2434}.review-body .row{flex-wrap:wrap;gap:8px}
+.review-menu{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line)}
+.review-menu button[aria-current=page]{background:#edf1ff;color:#2546bd}
+.review-filter{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.review-filter label{flex:1 1 110px;min-width:0}
+.review-task{white-space:normal;text-align:left;overflow-wrap:anywhere;max-width:100%}
+.calendar-controls{gap:5px;flex-wrap:wrap}.calendar-controls strong{margin:auto}
+.calendar-day .btn{font-size:10px;padding:3px;white-space:normal;max-width:100%}
+.review-layout .table td{overflow-wrap:anywhere}
+.login-box .btn.primary{width:100%}.login-foot .btn{margin:4px}
+@media (min-width:601px) and (max-width:850px){
+.stage:not(.mobile-preview) .side{width:142px;flex:0 0 142px}
+.stage:not(.mobile-preview) .side .nav{font-size:11px;text-align:left;overflow-wrap:anywhere}
+.stage:not(.mobile-preview) .side .nav span,.stage:not(.mobile-preview) .side .brand span{display:inline}
+.stage:not(.mobile-preview) .side .nav:after{content:none}
+.stage:not(.mobile-preview) .calendar-layout{grid-template-columns:1fr}
+.stage:not(.mobile-preview) .table td,.stage:not(.mobile-preview) .table th{white-space:normal;padding:5px}
+}
+@media(max-width:600px){.stage{padding-inline:6px}.bar .btn{font-size:11px;padding:5px}.review-body{padding-inline:0}}
+
+</style></head><body>
+<header class="top"><h1>DevFlow · 화면 와이어프레임</h1><p>데스크톱과 모바일에서 화면의 동작과 결과를 미리 확인하세요.</p><div class="device-switch" role="group" aria-label="미리보기 화면 크기"><button class="active" data-device="desktop" aria-pressed="true">데스크톱</button><button data-device="mobile" aria-pressed="false">모바일</button></div></header>
 <nav class="tabs" id="tabs"></nav><main class="stage">
 <section class="wire active" data-name="로그인"><div class="caption"><strong>01 · 로그인</strong><span>비로그인 사용자</span></div><div class="browser"><div class="login-page"><div class="login-art"><div class="brand"><i>↗</i><span>DevFlow</span></div><h2>팀의 흐름을<br>한눈에</h2><p>프로젝트와 모듈의 작업을 정리하고,<br>함께 완료까지 나아가세요.</p><div style="margin-top:34px;display:flex;gap:8px"><span class="pill">프로젝트 작업 관리</span><span class="pill">진행 이력 추적</span></div></div><div class="login-box"><h2>로그인</h2><div class="sub">계정에 로그인해 작업을 이어가세요.</div><div class="field"><label>이메일</label><div class="input">name@company.com</div></div><div class="field"><label>비밀번호</label><div class="input">••••••••••</div></div><div style="text-align:right" class="link">비밀번호를 잊으셨나요?</div><div class="btn primary">로그인</div><div class="login-foot">계정이 없으신가요? <span class="link">프로젝트 참여 신청</span></div></div></div></div></section>
 <section class="wire" data-name="가입·신청"><div class="caption"><strong>02 · 회원가입 및 프로젝트 참여 신청</strong><span>새 사용자 · 공개 가입</span></div><div class="browser"><div class="login-page"><div class="login-art"><div class="brand"><i>↗</i><span>DevFlow</span></div><h2>프로젝트에<br>참여 신청하세요</h2><p>가입 후 참여를 원하는 프로젝트를 선택하면<br>해당 프로젝트 매니저가 신청을 검토합니다.</p></div><div class="login-box"><h2>계정 만들기</h2><div class="sub">계정 정보와 참여 희망 프로젝트를 입력하세요.</div><div class="field"><label>이름</label><div class="input">표시 이름</div></div><div class="field"><label>이메일</label><div class="input">name@company.com</div></div><div class="field"><label>비밀번호</label><div class="input">8자 이상</div></div><div class="field"><label>참여 희망 프로젝트</label><div class="input">프로젝트 검색 후 선택 ▾</div></div><div class="notice">신청이 승인되기 전에는 프로젝트의 작업과 파일을 볼 수 없습니다.</div><div class="btn primary">가입 및 참여 신청</div><div class="login-foot">이미 계정이 있으신가요? <span class="link">로그인</span></div></div></div></div></section>
-<section class="wire" data-name="내 작업"><div class="caption"><strong>03 · 내 작업</strong><span>로그인 기본 화면 · 일반 참여자</span></div><div class="browser"><div class="app"><aside class="side"><div class="brand"><i>↗</i><span>DevFlow</span></div><div class="navlabel">WORKSPACE</div><div class="nav sel"><span>▦　내 작업</span></div><div class="nav"><span>▣　프로젝트</span></div><div class="nav"><span>♧　알림</span></div><div class="profile"><div class="avatar">최</div><div class="ptext">최승호<small>프로젝트 참여자</small></div></div></aside><div class="main"><div class="bar"><span>내 작업</span><span class="search">⌕　전체 작업 검색</span><span>알림　 ◉</span></div><div class="content"><div class="crumb">WORKSPACE / 내 작업</div><div class="title-row"><div><div class="title">안녕하세요, 최승호님</div><div class="sub">맡은 작업과 참여 중인 작업을 확인하세요.</div></div><span class="badge blue">프로젝트 3개</span></div><div class="cards"><div class="card"><label>내 미완료 작업</label><b>8</b></div><div class="card"><label>내가 책임자</label><b>5</b></div><div class="card"><label>참여 중</label><b>3</b></div><div class="card"><label>7일 내 마감</label><b style="color:var(--amber)">2</b></div></div><div class="view-toolbar"><div class="view-toggle"><button class="active" data-view-target="my-list">목록</button><button data-view-target="my-calendar">캘린더</button></div></div><div class="view-pane active" data-view="my-list"><div class="panel"><div class="panel-head"><strong>내 작업 목록</strong><span class="link">전체 작업 보기 →</span></div><div class="filters"><span class="filter">프로젝트: 전체 ▾</span><span class="filter">역할: 전체 ▾</span><span class="filter">상태: 진행 중 ▾</span><span class="filter">마감일 ▾</span></div><table class="table"><thead><tr><th>작업</th><th>프로젝트 / 모듈</th><th>내 역할</th><th>상태</th><th>마감</th></tr></thead><tbody><tr><td>로그인 접근성 점검</td><td>DF-042 플랫폼 개편<br><span class="meta">로그인</span></td><td><span class="badge blue">작업 책임자</span></td><td><span class="badge amber">진행 중</span></td><td>오늘</td></tr><tr><td>세션 만료 안내 문구</td><td>DF-042 플랫폼 개편<br><span class="meta">공통</span></td><td><span class="badge">참여자</span></td><td><span class="badge blue">검토 중</span></td><td>11/28</td></tr><tr><td>결제 API 예외 처리</td><td>PAY-018 결제 개선<br><span class="meta">결제 API</span></td><td><span class="badge blue">작업 책임자</span></td><td><span class="badge green">완료</span></td><td>11/24</td></tr></tbody></table></div></div><div class="view-pane" data-view="my-calendar"><div class="calendar-layout"><div class="calendar-board"><div class="calendar-controls"><span class="btn">‹ 이전</span><strong>2026년 11월</strong><span><span class="btn">오늘</span> <span class="btn">다음 ›</span></span></div><div class="calendar-grid"><div class="weekday">월</div>
+<section class="wire" data-name="내 작업"><div class="caption"><strong>03 · 내 작업</strong><span>로그인 기본 화면 · 일반 참여자</span></div><div class="browser"><div class="app"><aside class="side"><div class="brand"><i>↗</i><span>DevFlow</span></div><div class="navlabel">WORKSPACE</div><div class="nav sel"><span>▦　내 작업</span></div><div class="nav"><span>▣　프로젝트</span></div><div class="nav"><span>♧　알림</span></div><div class="profile"><div class="avatar">최</div><div class="ptext">최승호<small>프로젝트 참여자</small></div></div></aside><div class="main"><div class="bar"><span>내 작업</span><span class="search">⌕　전체 작업 검색</span><span>알림　 ◉</span></div><div class="content"><div class="crumb">WORKSPACE / 내 작업</div><div class="title-row"><div><div class="title">안녕하세요, 최승호님</div><div class="sub">맡은 작업과 참여 중인 작업을 확인하세요.</div></div><span class="badge blue">프로젝트 3개</span></div><div class="cards"><div class="card"><label>내 미완료 작업</label><b>8</b></div><div class="card"><label>내가 책임자</label><b>5</b></div><div class="card"><label>참여 중</label><b>3</b></div><div class="card"><label>7일 내 마감</label><b style="color:var(--amber)">2</b></div></div><div class="view-toolbar"><div class="view-toggle"><button class="active" data-view-target="my-list">목록</button><button data-view-target="my-calendar">캘린더</button></div></div><div class="view-pane active" data-view="my-list"><div class="panel"><div class="panel-head"><strong>내 작업 목록</strong><span class="link">전체 작업 보기 →</span></div><div class="filters"><span class="filter">프로젝트: 전체 ▾</span><span class="filter">역할: 전체 ▾</span><span class="filter">상태: 진행 중 ▾</span><span class="filter">마감일 ▾</span></div><table class="table"><thead><tr><th>작업</th><th>프로젝트 / 모듈</th><th>내 역할</th><th>상태</th><th>마감</th></tr></thead><tbody><tr><td>로그인 접근성 점검</td><td>DF-042 플랫폼 개편<br><span class="meta">로그인</span></td><td><span class="badge blue">작업 책임자</span></td><td><span class="badge amber">진행 중</span></td><td>오늘</td></tr><tr><td>세션 만료 안내 문구</td><td>DF-042 플랫폼 개편<br><span class="meta">공통</span></td><td><span class="badge">참여자</span></td><td><span class="badge blue">검토 중</span></td><td>11/28</td></tr><tr><td>결제 API 예외 처리</td><td>DF-018 결제 개선<br><span class="meta">결제 API</span></td><td><span class="badge blue">작업 책임자</span></td><td><span class="badge green">완료</span></td><td>11/24</td></tr></tbody></table></div></div><div class="view-pane" data-view="my-calendar"><div class="calendar-layout"><div class="calendar-board"><div class="calendar-controls"><span class="btn">‹ 이전</span><strong>2026년 11월</strong><span><span class="btn">오늘</span> <span class="btn">다음 ›</span></span></div><div class="calendar-grid"><div class="weekday">월</div>
 <div class="weekday">화</div>
 <div class="weekday">수</div>
 <div class="weekday">목</div>
@@ -134,11 +169,11 @@
 <div class="calendar-day"><span class="day-number">18</span></div>
 <div class="calendar-day"><span class="day-number">19</span></div>
 <div class="calendar-day"><span class="day-number">20</span></div>
-<div class="calendar-day today"><span class="day-number">21</span><span class="month-event amber">PAY-018 · 결제 API 수정</span></div>
+<div class="calendar-day today"><span class="day-number">21</span><span class="month-event amber">DF-018 · 결제 API 수정</span></div>
 <div class="calendar-day"><span class="day-number">22</span></div>
 <div class="calendar-day"><span class="day-number">23</span><span class="month-event green">DF-042 · 세션 만료 검토</span></div>
 <div class="calendar-day"><span class="day-number">24</span></div>
-<div class="calendar-day"><span class="day-number">25</span><span class="month-event">OPS-006 · 지표 점검</span></div>
+<div class="calendar-day"><span class="day-number">25</span><span class="month-event">DF-006 · 지표 점검</span></div>
 <div class="calendar-day"><span class="day-number">26</span></div>
 <div class="calendar-day"><span class="day-number">27</span><span class="month-event">DF-042 · 접근성 확인</span></div>
 <div class="calendar-day"><span class="day-number">28</span></div>
@@ -150,11 +185,11 @@
 <div class="calendar-day outside"><span class="day-number">4</span></div>
 <div class="calendar-day outside"><span class="day-number">5</span></div>
 <div class="calendar-day outside"><span class="day-number">6</span></div></div><div class="calendar-agenda">
-<div class="agenda-group"><strong>11월 21일 · 오늘</strong><div class="agenda-event">로그인 접근성 점검<small>DF-042 · 작업 책임자 · 진행 중</small></div><div class="agenda-event">결제 API 수정<small>PAY-018 · 참여자 · 마감 임박</small></div></div>
+<div class="agenda-group"><strong>11월 21일 · 오늘</strong><div class="agenda-event">로그인 접근성 점검<small>DF-042 · 작업 책임자 · 진행 중</small></div><div class="agenda-event">결제 API 수정<small>DF-018 · 참여자 · 마감 임박</small></div></div>
 <div class="agenda-group"><strong>11월 23일</strong><div class="agenda-event">세션 만료 안내<small>DF-042 · 작업 참여자 · 검토 중</small></div></div>
 <div class="agenda-group"><strong>11월 27일</strong><div class="agenda-event">대시보드 카드 레이아웃<small>DF-042 · 작업 책임자 · 할 일</small></div></div>
-</div></div><aside class="calendar-side"><div class="panel"><h3>날짜 미지정</h3><div class="item"><b>작업 검색 필터 정리</b><span class="meta">DF-042 · 작업 관리</span></div><div class="item"><b>Prometheus target 문서</b><span class="meta">OPS-006 · 공통·운영</span></div></div><div class="panel"><h3>표시 기준</h3><div class="meta">선택하면 작업 상세로 이동합니다. 프로젝트 코드를 표시해 구분합니다.</div></div></aside></div></div></div></div></div></section>
-<section class="wire" data-name="프로젝트"><div class="caption"><strong>04 · 프로젝트 대시보드</strong><span>프로젝트 매니저 또는 참여자 · 프로젝트 코드로 이름 구분(시안 가정)</span></div><div class="browser"><div class="app"><aside class="side"><div class="brand"><i>↗</i><span>DevFlow</span></div><div class="navlabel">WORKSPACE</div><div class="nav"><span>▦　내 작업</span></div><div class="nav sel"><span>▣　프로젝트</span></div><div class="nav"><span>♧　알림</span></div><div class="navlabel">CURRENT PROJECT</div><div class="nav sel"><span>DF-042　플랫폼 개편</span></div><div class="nav"><span>모듈</span></div><div class="nav"><span>작업</span></div><div class="profile"><div class="avatar">최</div><div class="ptext">최승호<small>프로젝트 매니저</small></div></div></aside><div class="main"><div class="bar"><span>프로젝트　/　DF-042</span><span class="search">⌕　프로젝트 내 검색</span><span>알림　 ◉</span></div><div class="content"><div class="crumb">프로젝트 / DF-042</div><div class="title-row project-heading"><div class="title-copy"><div class="project-title-line"><div class="title">플랫폼 개편 <span class="badge blue">DF-042</span></div><span class="btn primary project-settings" data-mobile-stack aria-label="프로젝트 설정">설정</span></div><div class="sub">DevFlow 플랫폼의 로그인과 작업 관리 흐름 개선 · 프로젝트 매니저 최승호</div></div></div><div class="cards"><div class="card"><label>전체 작업</label><b>24</b></div><div class="card"><label>진행 중</label><b style="color:var(--blue)">8</b></div><div class="card"><label>검토 중</label><b style="color:var(--amber)">3</b></div><div class="card"><label>지연</label><b style="color:var(--red)">2</b></div></div><div class="grid2"><div class="panel"><div class="panel-head"><strong>상태별 진행</strong><span class="link">작업 목록 →</span></div><div class="progressline"><label>할 일</label><div class="progress"><i style="width:30%;background:#9ca8ba"></i></div><b>7</b></div><div class="progressline"><label>진행 중</label><div class="progress"><i style="width:60%"></i></div><b>8</b></div><div class="progressline"><label>검토 중</label><div class="progress"><i style="width:25%;background:#e9aa44"></i></div><b>3</b></div><div class="progressline"><label>완료</label><div class="progress"><i style="width:42%;background:#35a680"></i></div><b>6</b></div></div><div class="panel"><div class="panel-head"><strong>모듈 현황</strong><span class="link">모듈 전체 →</span></div><div class="row"><div><div class="row-title">로그인</div><div class="meta">모듈 책임자: 최승호</div></div><span class="badge blue">6개 작업</span></div><div class="row"><div><div class="row-title">작업 관리</div><div class="meta">모듈 책임자: 박준호</div></div><span class="badge amber">10개 작업</span></div><div class="row"><div><div class="row-title">공통·운영</div><div class="meta">모듈 책임자: 미지정</div></div><span class="badge">8개 작업</span></div></div></div><div class="panel"><div class="panel-head"><strong>최근 변경</strong><span class="link">모두 보기 →</span></div><div class="row"><div class="row-title">로그인 접근성 점검 <span class="meta">· 최승호 상태 변경</span></div><span class="meta">10분 전</span></div><div class="row"><div class="row-title">세션 저장 방식 검토 <span class="meta">· 준호 댓글 추가</span></div><span class="meta">1시간 전</span></div></div></div></div></div></section>
+</div></div><aside class="calendar-side"><div class="panel"><h3>날짜 미지정</h3><div class="item"><b>작업 검색 필터 정리</b><span class="meta">DF-042 · 작업 관리</span></div><div class="item"><b>Prometheus target 문서</b><span class="meta">DF-006 · 공통·운영</span></div></div><div class="panel"><h3>표시 기준</h3><div class="meta">선택하면 작업 상세로 이동합니다. 프로젝트 코드를 표시해 구분합니다.</div></div></aside></div></div></div></div></div></section>
+<section class="wire" data-name="프로젝트"><div class="caption"><strong>04 · 프로젝트 대시보드</strong><span>프로젝트 매니저 또는 참여자 · 프로젝트 코드로 이름 구분</span></div><div class="browser"><div class="app"><aside class="side"><div class="brand"><i>↗</i><span>DevFlow</span></div><div class="navlabel">WORKSPACE</div><div class="nav"><span>▦　내 작업</span></div><div class="nav sel"><span>▣　프로젝트</span></div><div class="nav"><span>♧　알림</span></div><div class="navlabel">CURRENT PROJECT</div><div class="nav sel"><span>DF-042　플랫폼 개편</span></div><div class="nav"><span>모듈</span></div><div class="nav"><span>작업</span></div><div class="profile"><div class="avatar">최</div><div class="ptext">최승호<small>프로젝트 매니저</small></div></div></aside><div class="main"><div class="bar"><span>프로젝트　/　DF-042</span><span class="search">⌕　프로젝트 내 검색</span><span>알림　 ◉</span></div><div class="content"><div class="crumb">프로젝트 / DF-042</div><div class="title-row project-heading"><div class="title-copy"><div class="project-title-line"><div class="title">플랫폼 개편 <span class="badge blue">DF-042</span></div><span class="btn primary project-settings" data-mobile-stack aria-label="프로젝트 설정">설정</span></div><div class="sub">DevFlow 플랫폼의 로그인과 작업 관리 흐름 개선 · 프로젝트 매니저 최승호</div></div></div><div class="cards"><div class="card"><label>전체 작업</label><b>24</b></div><div class="card"><label>진행 중</label><b style="color:var(--blue)">8</b></div><div class="card"><label>검토 중</label><b style="color:var(--amber)">3</b></div><div class="card"><label>지연</label><b style="color:var(--red)">2</b></div></div><div class="grid2"><div class="panel"><div class="panel-head"><strong>상태별 진행</strong><span class="link">작업 목록 →</span></div><div class="progressline"><label>할 일</label><div class="progress"><i style="width:30%;background:#9ca8ba"></i></div><b>7</b></div><div class="progressline"><label>진행 중</label><div class="progress"><i style="width:60%"></i></div><b>8</b></div><div class="progressline"><label>검토 중</label><div class="progress"><i style="width:25%;background:#e9aa44"></i></div><b>3</b></div><div class="progressline"><label>완료</label><div class="progress"><i style="width:42%;background:#35a680"></i></div><b>6</b></div></div><div class="panel"><div class="panel-head"><strong>모듈 현황</strong><span class="link">모듈 전체 →</span></div><div class="row"><div><div class="row-title">로그인</div><div class="meta">모듈 책임자: 최승호</div></div><span class="badge blue">6개 작업</span></div><div class="row"><div><div class="row-title">작업 관리</div><div class="meta">모듈 책임자: 박준호</div></div><span class="badge amber">10개 작업</span></div><div class="row"><div><div class="row-title">공통·운영</div><div class="meta">모듈 책임자: 미지정</div></div><span class="badge">8개 작업</span></div></div></div><div class="panel"><div class="panel-head"><strong>최근 변경</strong><span class="link">모두 보기 →</span></div><div class="row"><div class="row-title">로그인 접근성 점검 <span class="meta">· 최승호 상태 변경</span></div><span class="meta">10분 전</span></div><div class="row"><div class="row-title">세션 저장 방식 검토 <span class="meta">· 준호 댓글 추가</span></div><span class="meta">1시간 전</span></div></div></div></div></div></section>
 <section class="wire" data-name="모듈"><div class="caption"><strong>05 · 모듈 목록</strong><span>프로젝트 매니저는 모듈을 추가하고 책임자를 지정</span></div><div class="browser"><div class="app"><aside class="side"><div class="brand"><i>↗</i><span>DevFlow</span></div><div class="navlabel">CURRENT PROJECT</div><div class="nav"><span>DF-042　플랫폼 개편</span></div><div class="nav sel"><span>▦　모듈</span></div><div class="nav"><span>▤　작업</span></div><div class="profile"><div class="avatar">최</div><div class="ptext">최승호<small>프로젝트 매니저</small></div></div></aside><div class="main"><div class="bar"><span>DF-042 / 모듈</span><span class="search">⌕　모듈 검색</span><span>알림　 ◉</span></div><div class="content"><div class="title-row"><div class="title-copy"><div class="title-action-line"><div class="title">프로젝트 모듈</div><span class="btn heading-action">모듈 추가</span></div><div class="sub">업무 영역별 책임자와 진행 중인 작업을 확인합니다.</div></div></div><div class="filters"><span class="filter">상태: 전체 ▾</span><span class="filter">모듈 책임자: 전체 ▾</span></div><div class="grid2"><div class="panel"><div class="panel-head"><strong>로그인</strong><span class="badge blue">모듈 책임자</span></div><div class="sub">인증, 세션, 계정 접근 흐름</div><div class="row"><span class="muted">책임자</span><b class="small">최승호</b></div><div class="row"><span class="muted">진행 현황</span><span>6개 작업 · 2개 진행 중</span></div><div class="progress"><i style="width:65%"></i></div><div style="margin-top:12px" class="link">모듈 작업 보기 →</div></div><div class="panel"><div class="panel-head"><strong>작업 관리</strong><span class="badge">모듈 책임자</span></div><div class="sub">작업 생성, 배정, 상태 추적</div><div class="row"><span class="muted">책임자</span><b class="small">박준호</b></div><div class="row"><span class="muted">진행 현황</span><span>10개 작업 · 5개 진행 중</span></div><div class="progress"><i style="width:42%"></i></div><div style="margin-top:12px" class="link">모듈 작업 보기 →</div></div><div class="panel"><div class="panel-head"><strong>공통·운영</strong><span class="badge amber">책임자 미지정</span></div><div class="sub">공통 기능과 운영 환경</div><div class="row"><span class="muted">책임자</span><span>미지정</span></div><div class="row"><span class="muted">진행 현황</span><span>8개 작업 · 1개 진행 중</span></div><div class="progress"><i style="width:18%"></i></div><div style="margin-top:12px" class="link">모듈 작업 보기 →</div></div></div></div></div></div></section>
 <section class="wire" data-name="작업 목록"><div class="caption"><strong>06 · 작업 목록</strong><span>프로젝트 참여자 · 모듈 책임자는 자신의 모듈에서 배정 가능</span></div><div class="browser"><div class="app"><aside class="side"><div class="brand"><i>↗</i><span>DevFlow</span></div><div class="navlabel">CURRENT PROJECT</div><div class="nav"><span>DF-042　플랫폼 개편</span></div><div class="nav"><span>▦　모듈</span></div><div class="nav sel"><span>▤　작업</span></div><div class="profile"><div class="avatar">최</div><div class="ptext">최승호<small>로그인 모듈 책임자</small></div></div></aside><div class="main"><div class="bar"><span>DF-042 / 작업</span><span class="search">⌕　프로젝트 내 검색</span><span>알림　 ◉</span></div><div class="content"><div class="title-row"><div class="title-copy"><div class="title-action-line"><div class="title">작업</div><span class="btn primary task-create-action">작업 추가</span></div><div class="sub">프로젝트 작업을 찾고 진행 상태를 확인합니다.</div></div></div><div class="task-toolbar"><span class="view-label">보기</span><div class="view-toggle"><button class="active" data-view-target="project-list">목록</button><button data-view-target="project-calendar">캘린더</button></div></div><div class="filters"><span class="filter">⌕ 제목 검색</span><span class="filter">모듈: 전체 ▾</span><span class="filter">상태: 전체 ▾</span><span class="filter">종류: 전체 ▾</span><span class="filter">우선순위: 전체 ▾</span><span class="filter">책임자: 전체 ▾</span><span class="filter">마감일 ▾</span></div><div class="view-pane active" data-view="project-list"><div class="panel" style="padding:0;overflow:hidden"><table class="table"><thead><tr><th><input type="checkbox"></th><th>작업</th><th>모듈</th><th>상태</th><th>우선순위</th><th>작업 책임자</th><th>참여자</th><th>마감일</th></tr></thead><tbody><tr><td><input type="checkbox"></td><td>로그인 접근성 점검<div class="meta">TASK-184 · UI 개선</div></td><td>로그인</td><td><span class="badge amber">진행 중</span></td><td><span class="badge red">높음</span></td><td>최승호</td><td><span class="avatar">준</span> <span class="avatar">서</span></td><td>오늘</td></tr><tr><td><input type="checkbox"></td><td>세션 만료 안내<div class="meta">TASK-179 · 개선</div></td><td>로그인</td><td><span class="badge blue">검토 중</span></td><td>보통</td><td>박준호</td><td><span class="avatar">최</span></td><td>11/28</td></tr><tr><td><input type="checkbox"></td><td>로그인 감사 로그<div class="meta">TASK-172 · 운영 요청</div></td><td>공통·운영</td><td><span class="badge">할 일</span></td><td>보통</td><td>미지정</td><td>—</td><td>12/02</td></tr></tbody></table></div><div class="row"><span class="meta">총 24개 중 1–20</span><span class="filter">‹　1　2　›　 페이지당 20개 ▾</span></div></div><div class="view-pane" data-view="project-calendar"><div class="calendar-layout"><div class="calendar-board"><div class="calendar-controls"><span class="btn">‹ 이전</span><strong>2026년 11월</strong><span><span class="btn">오늘</span> <span class="btn">다음 ›</span></span></div><div class="calendar-grid"><div class="weekday">월</div>
 <div class="weekday">화</div>
@@ -205,21 +240,319 @@
 <div class="calendar-day outside"><span class="day-number">4</span></div>
 <div class="calendar-day outside"><span class="day-number">5</span></div>
 <div class="calendar-day outside"><span class="day-number">6</span></div></div><div class="calendar-agenda">
-<div class="agenda-group"><strong>11월 21일 · 오늘</strong><div class="agenda-event">로그인 접근성 점검<small>DF-042 · 작업 책임자 · 진행 중</small></div><div class="agenda-event">결제 API 수정<small>PAY-018 · 참여자 · 마감 임박</small></div></div>
+<div class="agenda-group"><strong>11월 21일 · 오늘</strong><div class="agenda-event">로그인 접근성 점검<small>DF-042 · 작업 책임자 · 진행 중</small></div><div class="agenda-event">결제 API 수정<small>DF-018 · 참여자 · 마감 임박</small></div></div>
 <div class="agenda-group"><strong>11월 23일</strong><div class="agenda-event">세션 만료 안내<small>DF-042 · 작업 참여자 · 검토 중</small></div></div>
 <div class="agenda-group"><strong>11월 27일</strong><div class="agenda-event">대시보드 카드 레이아웃<small>DF-042 · 작업 책임자 · 할 일</small></div></div>
 </div></div><aside class="calendar-side"><div class="panel"><h3>날짜 미지정</h3><div class="item"><b>공통 알림 문구</b><span class="meta">우선순위 보통 · 책임자 미지정</span></div><div class="item"><b>운영 endpoint 접근 안내</b><span class="meta">우선순위 낮음 · 책임자 미지정</span></div></div><div class="panel"><h3>표시 기준</h3><div class="meta">선택하면 작업 상세로 이동합니다. 프로젝트 코드를 표시해 구분합니다.</div></div></aside></div></div></div></div></div></div></section>
 <section class="wire" data-name="작업 상세"><div class="caption"><strong>07 · 작업 상세</strong><span>작업 책임자 1명 · 참여자 여러 명 · 개별 알림 설정</span></div><div class="browser"><div class="app"><aside class="side"><div class="brand"><i>↗</i><span>DevFlow</span></div><div class="navlabel">CURRENT PROJECT</div><div class="nav"><span>DF-042　플랫폼 개편</span></div><div class="nav"><span>▦　모듈</span></div><div class="nav sel"><span>▤　작업</span></div><div class="profile"><div class="avatar">최</div><div class="ptext">최승호<small>프로젝트 참여자</small></div></div></aside><div class="main"><div class="bar"><span>DF-042 / 로그인 / TASK-184</span><span class="search">⌕　검색</span><span>알림　 ◉</span></div><div class="content"><div class="crumb">작업 / TASK-184</div><div class="title-row"><div class="title-copy"><div class="title-action-line"><div class="title">로그인 접근성 점검</div><span class="btn heading-action">편집</span></div><div class="sub">TASK-184 · DF-042 플랫폼 개편 / 로그인</div></div></div><div class="steps"><span>할 일</span><span class="on">진행 중</span><span>검토 중</span><span>완료</span><span class="right btn soft">검토 중으로 이동</span></div><div class="split"><div><div class="panel"><div class="panel-head"><strong>설명</strong><span class="link">수정</span></div><div class="sub">로그인 폼의 키보드 접근성과 오류 메시지 대비를 점검합니다.</div><div class="row"><span>종류　개선</span><span>우선순위　높음</span></div><div class="row"><span>시작일　11/20</span><span>마감일　오늘</span></div></div><div class="panel"><div class="panel-head"><strong>댓글</strong><span class="badge">2</span></div><div class="row"><div><b class="small">박준호</b><div class="meta">탭 순서 수정했습니다. 오류 상태도 확인 부탁해요.</div></div><span class="meta">09:20</span></div><div class="row"><div><b class="small">최승호</b><div class="meta">오류 문구의 대비를 확인하고 결과 공유할게요.</div></div><span class="meta">10:05</span></div><div class="input" style="margin-top:10px">댓글을 입력하세요…</div><div style="text-align:right;margin-top:8px"><span class="btn primary">댓글 등록</span></div></div><div class="panel"><div class="panel-head"><strong>첨부 파일</strong><span class="link">＋ 파일 첨부</span></div><div class="row"><span>접근성-점검표.pdf <span class="meta">· 240 KB</span></span><span class="link">다운로드</span></div></div></div><div><div class="panel"><div class="panel-head"><strong>작업 구성</strong><span class="link">편집</span></div><div class="meta">작업 책임자</div><div class="row"><span class="avatar">최</span><b class="small">최승호</b><span class="badge blue">책임</span></div><div class="meta" style="margin-top:12px">작업 참여자</div><div class="row"><span><span class="avatar">준</span> 박준호</span><span class="link">×</span></div><div class="row"><span class="avatar">서</span><span class="link">＋ 참여자 추가</span></div><div class="meta" style="margin-top:14px">마감 알림</div><div class="input" style="margin-top:5px">24시간 전 ▾</div><div class="meta" style="margin-top:5px">이 작업에서만 적용</div></div><div class="panel"><div class="panel-head"><strong>변경 이력</strong><span class="link">모두 보기</span></div><div class="meta">오늘 10:05 · 최승호</div><div class="small">상태: 할 일 → 진행 중</div><div class="meta" style="margin-top:9px">오늘 09:20 · 박준호</div><div class="small">참여자: 추가됨</div></div></div></div></div></div></div></section>
 <section class="wire" data-name="참여자 관리"><div class="caption"><strong>08 · 참여 신청·초대 관리</strong><span>프로젝트 매니저 전용 · 프로젝트 범위 제한</span></div><div class="browser"><div class="app"><aside class="side"><div class="brand"><i>↗</i><span>DevFlow</span></div><div class="navlabel">CURRENT PROJECT</div><div class="nav"><span>DF-042　플랫폼 개편</span></div><div class="nav"><span>▦　모듈</span></div><div class="nav"><span>▤　작업</span></div><div class="nav sel"><span>♧　참여자</span></div><div class="profile"><div class="avatar">최</div><div class="ptext">최승호<small>프로젝트 매니저</small></div></div></aside><div class="main"><div class="bar"><span>DF-042 / 참여자 관리</span><span class="search">⌕　참여자 검색</span><span>알림　 ◉</span></div><div class="content"><div class="title-row"><div class="title-copy"><div class="title-action-line"><div class="title">참여자 관리</div><span class="btn heading-action">초대 링크 만들기</span></div><div class="sub">가입 신청 승인과 초대는 이 프로젝트에만 적용됩니다.</div></div></div><div class="panel"><div class="panel-head"><strong>대기 중인 신청</strong><span class="badge amber">2건</span></div><div class="row"><div><div class="row-title">이서연</div><div class="meta">seoyeon@example.com · 11월 24일 신청</div></div><span><span class="btn">거절</span> <span class="btn primary">승인</span></span></div><div class="row"><div><div class="row-title">최도윤</div><div class="meta">doyun@example.com · 11월 23일 신청</div></div><span><span class="btn">거절</span> <span class="btn primary">승인</span></span></div></div><div class="panel"><div class="panel-head"><strong>프로젝트 참여자</strong><span class="muted small">12명</span></div><table class="table"><thead><tr><th>사용자</th><th>프로젝트 역할</th><th>모듈</th><th>상태</th><th></th></tr></thead><tbody><tr><td>최승호<div class="meta">seungho@example.com</div></td><td><span class="badge blue">프로젝트 매니저</span></td><td>로그인</td><td>활성</td><td>···</td></tr><tr><td>박준호<div class="meta">junho@example.com</div></td><td>참여자</td><td>작업 관리 책임자</td><td>활성</td><td>···</td></tr><tr><td>이서연<div class="meta">seoyeon@example.com</div></td><td>참여자</td><td>—</td><td>활성</td><td>···</td></tr></tbody></table></div><div class="notice">프로젝트 매니저 권한은 ADMIN만 지정할 수 있습니다.</div></div></div></div></div></section>
-<section class="wire" data-name="ADMIN 관리"><div class="caption"><strong>09 · ADMIN 계정·프로젝트 관리</strong><span>서비스 전체 권한</span></div><div class="browser"><div class="app"><aside class="side"><div class="brand"><i>↗</i><span>DevFlow</span></div><div class="navlabel">ADMIN</div><div class="nav sel"><span>▤　계정·권한</span></div><div class="nav"><span>▣　프로젝트</span></div><div class="nav"><span>⚙　운영 상태</span></div><div class="profile"><div class="avatar">관</div><div class="ptext">서비스 관리자<small>ADMIN</small></div></div></aside><div class="main"><div class="bar"><span>ADMIN / 계정·권한</span><span class="search">⌕　사용자 검색</span><span>◉</span></div><div class="content"><div class="title-row"><div class="title-copy"><div class="title-action-line"><div class="title">계정 및 프로젝트 권한</div><span class="btn heading-action">프로젝트 추가*</span></div><div class="sub">전역 계정 상태와 프로젝트 매니저 권한을 관리합니다.</div></div></div><div class="cards"><div class="card"><label>활성 사용자</label><b>34</b></div><div class="card"><label>프로젝트 매니저</label><b>6</b></div><div class="card"><label>프로젝트</label><b>9</b></div><div class="card"><label>비활성 계정</label><b>2</b></div></div><div class="panel"><div class="panel-head"><strong>프로젝트</strong><span class="filter">상태: 전체 ▾</span></div><table class="table"><thead><tr><th>프로젝트</th><th>코드</th><th>프로젝트 매니저</th><th>참여자</th><th>상태</th><th></th></tr></thead><tbody><tr><td>플랫폼 개편</td><td><span class="badge blue">DF-042</span></td><td>최승호</td><td>12명</td><td>진행 중</td><td><span class="link">권한 관리</span></td></tr><tr><td>결제 개선</td><td><span class="badge blue">PAY-018</span></td><td>박준호</td><td>8명</td><td>진행 중</td><td><span class="link">권한 관리</span></td></tr></tbody></table></div><div class="notice">* 프로젝트 추가 권한은 ADMIN으로 제안한 시안 가정입니다. 프로젝트 코드는 중복 이름 구분을 위한 제안이며 둘 다 정책 확인이 필요합니다.</div></div></div></div></div></section>
-</main><script>const sections=[...document.querySelectorAll(".wire")];
-const tabs=document.getElementById("tabs");
-sections.forEach((section,index)=>{const button=document.createElement("button");button.textContent=section.dataset.name;button.className=index===0?"active":"";button.onclick=()=>{sections.forEach(item=>item.classList.remove("active"));section.classList.add("active");[...tabs.children].forEach(item=>item.classList.remove("active"));button.classList.add("active");window.scrollTo({top:0,behavior:"smooth"})};tabs.appendChild(button)});
-const stage=document.querySelector(".stage");
-document.querySelectorAll("[data-device]").forEach(button=>{button.onclick=()=>{const mobile=button.dataset.device==="mobile";stage.classList.toggle("mobile-preview",mobile);document.querySelectorAll("[data-device]").forEach(item=>{const active=item===button;item.classList.toggle("active",active);item.setAttribute("aria-pressed",String(active))})}});
-document.querySelectorAll("[data-view-target]").forEach(button=>{button.onclick=()=>{const screen=button.closest(".wire"),target=button.dataset.viewTarget;screen.querySelectorAll(".view-pane").forEach(pane=>pane.classList.toggle("active",pane.dataset.view===target));screen.querySelectorAll("[data-view-target]").forEach(item=>item.classList.toggle("active",item===button))}});
-document.querySelectorAll("table.table").forEach(table=>{const headers=[...table.querySelectorAll("thead th")].map(cell=>cell.textContent.trim());table.querySelectorAll("tbody tr").forEach(row=>{const cells=[...row.querySelectorAll("td")];cells.forEach((cell,index)=>{cell.dataset.label=headers[index]||"";if(cell.querySelector("input[type=checkbox]"))cell.classList.add("checkbox-cell")});const primary=cells.find(cell=>!cell.classList.contains("checkbox-cell"));if(primary)primary.classList.add("primary-cell")})});
-document.querySelectorAll(".main .bar").forEach(bar=>{const nav=document.createElement("div");nav.className="mobile-nav";nav.innerHTML="<span>내 작업</span><span>프로젝트</span><span>알림</span>";bar.insertAdjacentElement("afterend",nav)});</script></body></html>
+<section class="wire" data-name="ADMIN 관리"><div class="caption"><strong>09 · ADMIN 계정·프로젝트 관리</strong><span>서비스 전체 권한</span></div><div class="browser"><div class="app"><aside class="side"><div class="brand"><i>↗</i><span>DevFlow</span></div><div class="navlabel">ADMIN</div><div class="nav sel"><span>▤　계정·권한</span></div><div class="nav"><span>▣　프로젝트</span></div><div class="nav"><span>⚙　운영 상태</span></div><div class="profile"><div class="avatar">관</div><div class="ptext">서비스 관리자<small>ADMIN</small></div></div></aside><div class="main"><div class="bar"><span>ADMIN / 계정·권한</span><span class="search">⌕　사용자 검색</span><span>◉</span></div><div class="content"><div class="title-row"><div class="title-copy"><div class="title-action-line"><div class="title">계정 및 프로젝트 권한</div><span class="btn heading-action">프로젝트 추가*</span></div><div class="sub">전역 계정 상태와 프로젝트 매니저 권한을 관리합니다.</div></div></div><div class="cards"><div class="card"><label>활성 사용자</label><b>34</b></div><div class="card"><label>프로젝트 매니저</label><b>6</b></div><div class="card"><label>프로젝트</label><b>9</b></div><div class="card"><label>비활성 계정</label><b>2</b></div></div><div class="panel"><div class="panel-head"><strong>프로젝트</strong><span class="filter">상태: 전체 ▾</span></div><table class="table"><thead><tr><th>프로젝트</th><th>코드</th><th>프로젝트 매니저</th><th>참여자</th><th>상태</th><th></th></tr></thead><tbody><tr><td>플랫폼 개편</td><td><span class="badge blue">DF-042</span></td><td>최승호</td><td>12명</td><td>진행 중</td><td><span class="link">권한 관리</span></td></tr><tr><td>결제 개선</td><td><span class="badge blue">DF-018</span></td><td>박준호</td><td>8명</td><td>진행 중</td><td><span class="link">권한 관리</span></td></tr></tbody></table></div><div class="notice">* 프로젝트 추가 권한은 ADMIN으로 제안한 시안 가정입니다. 프로젝트 코드는 중복 이름 구분을 위한 제안이며 둘 다 정책 확인이 필요합니다.</div></div></div></div></div></section>
+</main>
+<script>
+(() => {
+const stage=document.querySelector('.stage'), tabs=document.getElementById('tabs');
+const section=name=>[...stage.querySelectorAll('.wire')].find(el=>el.dataset.name===name);
+const btn=(label,to,cls='')=>'<button type="button" class="btn '+cls+'" data-go="'+to+'">'+label+'</button>';
+const act=(label,action,cls='')=>'<button type="button" class="btn '+cls+'" data-action="'+action+'">'+label+'</button>';
+const actions=(...items)=>'<div class="review-actions">'+items.join('')+'</div>';
+const field=(label,control)=>'<label class="review-field">'+label+control+'</label>';
+const select=(name,values)=>'<select name="'+name+'">'+values.map(v=>'<option>'+v+'</option>').join('')+'</select>';
+const state=(title,body)=>'<div class="review-state"><strong>'+title+'</strong><p>'+body+'</p></div>';
+const set=(root,selector,html)=>{const el=root.querySelector(selector);if(el)el.outerHTML=html;};
+function add(name,title,body,back='내 작업'){
+ const wrapper=document.createElement('section');
+ wrapper.className='wire';wrapper.dataset.name=name;
+ wrapper.innerHTML='<div class="caption"><strong>'+title+'</strong></div><div class="browser"><div class="main"><div class="review-menu">'+btn('← '+back,back)+btn('내 작업','내 작업')+btn('프로젝트 전환','프로젝트 전환')+btn('알림','알림')+'</div><div class="content"><div class="review-body"><h2>'+title+'</h2>'+body+'</div></div></div></div>';
+ stage.append(wrapper);return wrapper;
+}
+let invitation=false, project='DF-042', deleted=false, notices=[];
+const login=section('로그인'), signup=section('가입·신청');
+signup.dataset.name='회원가입';
+login.querySelector('.login-box').innerHTML='<h2>로그인</h2>'+field('이메일','<input type="email" value="seungho@example.com">')+field('비밀번호','<input type="password" value="preview-password">')+actions(act('로그인','login','primary'),btn('회원가입','회원가입'),act('초대 링크에서 시작','invite-start'));
+signup.querySelector('.caption strong').textContent='02 · 회원가입';
+signup.querySelector('.login-art h2').textContent='DevFlow 시작하기';
+signup.querySelector('.login-art p').textContent='계정을 만든 뒤 프로젝트에 참여하세요.';
+signup.querySelector('.login-box').innerHTML='<h2>계정 만들기</h2>'+field('표시 이름','<input value="최승호">')+field('이메일','<input type="email" value="seungho@example.com">')+field('비밀번호','<input type="password" value="preview-password">')+field('비밀번호 확인','<input type="password" value="preview-password">')+actions(act('계정 만들기','signup','primary'),btn('로그인','로그인'));
+add('참여 신청','프로젝트 참여 신청',
+ '<div data-join>'+field('참여 신청할 프로젝트',select('project',['플랫폼 개편 · DF-042','결제 개선 · DF-018']))+
+ actions(act('참여 신청','join','primary'),act('신청 가능한 프로젝트 없음','join-empty'),act('거절된 신청 보기','join-rejected'))+'</div>');
+add('초대 수락','프로젝트 초대',
+ '<div data-invite>'+state('플랫폼 개편 · DF-042','초대받은 이메일은 seungho@example.com입니다.')+
+ actions(act('로그인하고 계속','invite-login','primary'),act('가입하고 계속','invite-signup'))+'</div>'+
+ field('미리보기 상태',select('invite-example',['유효한 초대','만료된 초대','이미 사용한 초대','이메일 불일치'])));
+add('프로젝트 전환','프로젝트 전환',
+ '<div class="review-choice"><strong>플랫폼 개편 · DF-042</strong><div>내 역할 · 프로젝트 매니저</div>'+act('DF-042 열기','project-42')+'</div>'+
+ '<div class="review-choice"><strong>플랫폼 개편 · DF-078</strong><div>내 역할 · 프로젝트 참여자</div>'+act('DF-078 열기','project-78')+'</div>'+
+ actions(btn('프로젝트 참여 신청','참여 신청')));
+const dash=section('프로젝트'), modules=section('모듈');
+for(const root of [dash,modules])root.querySelector('.content').insertAdjacentHTML('beforeend','<p class="review-state" data-role-empty hidden>아직 등록된 업무가 없습니다.</p>');
+set(dash,'.project-settings',btn('설정','프로젝트 설정','primary project-settings'));
+dash.querySelector('.title-copy').insertAdjacentHTML('beforeend',actions(btn('작업 목록','작업 목록'),btn('모듈','모듈'),btn('참여자 관리','참여자 관리','manager-only')));
+set(modules,'.heading-action',btn('모듈 추가','모듈 추가','heading-action'));
+add('프로젝트 설정','프로젝트 설정',field('프로젝트 이름','<input value="플랫폼 개편">')+field('참여 방식',select('join-policy',['신청과 초대','초대 전용']))+actions(btn('저장','프로젝트','primary')),'프로젝트');
+add('모듈 추가','모듈 추가',field('이름','<input placeholder="예: 로그인">')+field('모듈 책임자',select('lead',['미지정','최승호','박준호']))+actions(btn('추가','모듈','primary')),'모듈');
+add('프로젝트 추가','프로젝트 추가',field('프로젝트 이름','<input placeholder="프로젝트 이름">')+field('참여 방식',select('join-policy',['초대 전용','신청과 초대']))+'<fieldset><legend>프로젝트 매니저 (1명 이상)</legend><label><input type="checkbox" checked> 최승호</label><label><input type="checkbox"> 박준호</label></fieldset>'+actions(btn('프로젝트 만들기','ADMIN 관리','primary')),'ADMIN 관리');
+add('운영 상태','운영 상태',state('애플리케이션 정상','최근 상태 확인 10:05 · Prometheus 수집 정상')+'<p>Grafana는 별도 운영 계정과 내부 운영 경로로 접근합니다.</p>','ADMIN 관리');
+const admin=section('ADMIN 관리');
+set(admin,'.heading-action',btn('프로젝트 추가','프로젝트 추가','heading-action'));
+admin.querySelector('.notice').outerHTML=actions(act('전역 계정 관리','admin-accounts'),btn('운영 상태','운영 상태'));
+add('전역 계정 관리','전역 계정 관리',state('최승호 · 활성 · USER','계정 비활성화와 전역 역할 변경을 관리합니다.')+actions(act('계정 비활성화','admin-disable')),'ADMIN 관리');
+[...admin.querySelectorAll('.table .link')].forEach(e=>e.outerHTML=btn('매니저 지정','매니저 지정'));
+add('매니저 지정','프로젝트 매니저 지정',field('프로젝트',select('manager-project',['플랫폼 개편 · DF-042','결제 개선 · DF-018']))+'<fieldset><legend>활성 프로젝트 매니저</legend><label><input type="checkbox" checked> 최승호</label><label><input type="checkbox"> 박준호</label></fieldset>'+actions(btn('저장','ADMIN 관리','primary')),'ADMIN 관리');
+const detail=section('작업 상세'), taskList=section('작업 목록');
+set(taskList,'.task-create-action',act('작업 추가','task-new','primary task-create-action'));
+set(detail,'.heading-action',act('편집','task-edit','heading-action'));
+const description=detail.querySelector('.split .panel .sub');
+const originalDescription=description.textContent;
+const taskForm=add('작업 편집','작업 등록·편집',
+ '<form data-task-form novalidate><div data-task-status role="status"></div>'+field('제목','<input name="title" maxlength="120" required>')+field('설명','<textarea name="description"></textarea>')+
+ field('모듈',select('module',['로그인','공통']))+field('종류',select('kind',['개선','기능','버그','운영 요청']))+field('우선순위',select('priority',['보통','높음','낮음','긴급']))+
+ field('작업 책임자',select('owner',['미지정','최승호','박준호']))+field('작업 참여자','<input value="박준호, 이서연">')+field('시작일','<input name="startDate" type="date" value="2026-11-20">')+field('마감일','<input name="dueDate" type="date" value="2026-11-21">')+field('레이블',select('label',['없음','접근성']))+
+ '<div data-task-error class="review-error" role="alert"></div>'+actions('<button class="btn primary" type="submit">저장</button>',act('동시 수정 상황 보기','conflict'),btn('취소','작업 상세'))+'</form>','작업 목록');
+const people=section('참여자 관리');
+set(people,'.heading-action',btn('초대 링크 만들기','초대 관리','heading-action'));
+people.querySelector('.notice').insertAdjacentHTML('afterend',actions(btn('발급한 초대 관리','초대 관리'),btn('참여자 비활성화','업무 인계')));
+[...people.querySelectorAll('.panel .row .btn')].forEach(e=>e.outerHTML=act(e.textContent,e.textContent==='승인'?'approve':'reject',e.textContent==='승인'?'primary':''));
+people.querySelector('.content .sub').textContent='초대 전용 · 기존 대기 신청은 계속 검토할 수 있습니다.';
+add('초대 관리','초대 링크 관리',field('초대 이메일','<input type="email" value="seungho@example.com">')+actions(act('초대 링크 만들기','create-invite','primary'))+'<div data-invite-issued>'+state('발급됨 · 최승호','seungho@example.com · 12월 2일 만료')+actions(act('초대 취소','revoke-invite'))+'</div>','참여자 관리');
+add('업무 인계','참여자 비활성화',
+ '<div data-handoff>'+state('박준호 · 영향 확인','미완료 작업 2건 · 작업 관리 모듈 책임 1건. 완료된 작업과 기록은 유지됩니다.')+
+ field('미완료 작업 책임자',select('handoff',['미지정','최승호']))+field('모듈 책임자',select('module-handoff',['미지정','최승호']))+actions(act('비활성화 확인','handoff','primary'))+'</div>','참여자 관리');
+add('계정 설정','계정 설정',state('최승호','seungho@example.com')+actions(btn('본인 계정 영구 삭제','계정 삭제')),'내 작업');
+add('계정 삭제','본인 계정 영구 삭제',
+ '<div data-account>'+state('삭제 가능','업무 인계가 완료되었습니다. 과거 기록은 탈퇴한 사용자로 표시됩니다.')+
+ field('비밀번호로 재인증','<input type="password" value="preview-password">')+
+ actions(act('재인증하고 계속','reauth','primary'))+'</div>'+
+ field('미리보기 상태',select('account-example',['삭제 가능','후임 지정·인계 필요'])),'계정 설정');
+add('삭제 완료','계정 삭제 완료',state('로그인이 종료되었습니다','업무 기록에는 탈퇴한 사용자로 표시됩니다.')+actions(btn('로그인 화면','로그인')),'로그인');
+const moderation=add('콘텐츠 삭제','댓글·첨부 삭제',
+ '<div data-moderation></div>','작업 상세');
+const notif=add('알림','알림',actions(act('전체 읽음','read-all'))+field('보기',select('notification-view',['전체','미읽음','프로젝트 권한 없음']))+'<div data-notices></div>');
+add('공통 화면 상태','목록·폼 화면 상태',field('시안 상태',select('common-state',['로딩','최초 빈 목록','검색 결과 없음','권한 없음','서버 오류']))+'<div data-common></div>','작업 목록');
+const comments=detail.querySelectorAll('.split > div:first-child .panel')[1], attachments=detail.querySelectorAll('.split > div:first-child .panel')[2];
+comments.querySelectorAll('.row')[0].insertAdjacentHTML('beforeend',actions(act('관리 삭제','remove-comment')));
+comments.querySelectorAll('.row')[1].insertAdjacentHTML('beforeend',actions(act('내 댓글 삭제','remove-own')));
+attachments.querySelector('.row').insertAdjacentHTML('beforeend',actions(act('관리 삭제','remove-file','manager-only')));
+attachments.insertAdjacentHTML('beforeend','<div class="row"><span>접근성 메모.txt · 최승호</span>'+actions(act('내 첨부 삭제','remove-own-file'))+'</div>');
+comments.querySelector('[data-action=remove-comment]').classList.add('manager-only');
+detail.querySelector('.input[style="margin-top:5px"]').outerHTML=field('알림 시점',select('reminder',['24시간 전','1시간 전','끄기','마감일 없음']));
+detail.querySelector('.input[style="margin-top:10px"]').insertAdjacentHTML('afterend','<p data-detail-result role="status"></p>');
+detail.querySelector('.meta[style="margin-top:5px"]').outerHTML='<p class="meta" data-reminder-note>한국 시간 마감일 23:59 기준 · 이 작업에만 적용</p>';
+const projectRole=detail.querySelector('.ptext small');
+projectRole.textContent='프로젝트 매니저 · 작업 책임자';
+const calendarData=[
+ {id:'TASK-184',title:'로그인 접근성 점검',code:'DF-042',module:'로그인',role:'작업 책임자',status:'진행 중',priority:'높음',date:'2026-11-21',owner:'최승호'},
+ {id:'TASK-179',title:'세션 만료 안내',code:'DF-042',module:'로그인',role:'참여자',status:'검토 중',priority:'보통',date:'2026-11-28',owner:'박준호'},
+ {id:'TASK-172',title:'로그인 감사 로그',code:'DF-042',module:'공통',role:'작업 책임자',status:'할 일',priority:'보통',date:'2026-12-02',owner:'최승호'},
+ {id:'TASK-180',title:'작업 검색 필터 정리',code:'DF-042',module:'작업 관리',role:'참여자',status:'할 일',priority:'보통',date:'',owner:'박준호'},
+ {id:'TASK-118',title:'결제 API 예외 처리',code:'DF-018',module:'결제 API',role:'작업 책임자',status:'완료',priority:'높음',date:'2026-11-24',owner:'최승호'}
+];
+const planners=[];
+function calendar(root,isMy){
+ const box=root.querySelector('.content');
+ root.querySelectorAll('.view-pane,.filters').forEach(el=>el.remove());
+ const body=document.createElement('div');body.className='review-layout';
+ body.innerHTML='<div class="review-filter">'+field('제목 검색','<input type="search">')+
+ field(isMy?'프로젝트':'모듈',select('scope',isMy?['전체','DF-042','DF-018']:['전체','로그인','공통','작업 관리']))+
+ field('상태',select('status',['전체','할 일','진행 중','검토 중','완료']))+
+ field('우선순위',select('priority',['전체','보통','높음']))+'</div>'+
+ '<div data-list></div><div data-calendar hidden></div>';
+ box.append(body);
+ let month=10,year=2026,view='list';
+ const list=body.querySelector('[data-list]'),cal=body.querySelector('[data-calendar]');
+ const taskButton=t=>{const b=document.createElement('button');b.type='button';b.className='btn review-task';b.dataset.task=t.id;b.textContent=t.title;return b.outerHTML;};
+ function render(){
+ const q=body.querySelector('input').value.trim(),scope=body.querySelector('[name=scope]').value,status=body.querySelector('[name=status]').value,priority=body.querySelector('[name=priority]').value;
+ const tasks=calendarData.filter(t=>(isMy||t.code===project)&&t.title.includes(q)&&(scope==='전체'||scope===(isMy?t.code:t.module))&&(status==='전체'||status===t.status)&&(priority==='전체'||priority===t.priority));
+ const columns=isMy?['작업','프로젝트 / 모듈','내 역할','상태','우선순위','마감일']:['작업','모듈','상태','우선순위','작업 책임자','마감일'];
+ const row=t=>[taskButton(t),...(isMy?[t.code+' · '+t.module,t.role,t.status,t.priority]:[t.module,t.status,t.priority,t.owner]),t.date?t.date.slice(5).replace('-','/'):'미지정'];
+ list.innerHTML=tasks.length?'<div class="panel"><table class="table"><thead><tr>'+columns.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+tasks.map(t=>'<tr>'+row(t).map((x,i)=>'<td data-label="'+columns[i]+'" class="'+(i===0?'primary-cell':'')+'">'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':state('검색 결과 없음','검색어나 필터를 바꿔 보세요.')+act('필터 초기화','filters-reset');
+ const prefix=year+'-'+String(month+1).padStart(2,'0'), dated=tasks.filter(t=>t.date.startsWith(prefix)).sort((a,b)=>a.date.localeCompare(b.date)), undated=tasks.filter(t=>!t.date);
+ const days=new Date(year,month+1,0).getDate(), offset=(new Date(year,month,1).getDay()+6)%7;
+ const weekdays=['월','화','수','목','금','토','일'];
+ cal.innerHTML='<div class="calendar-layout"><div class="calendar-board"><div class="calendar-controls">'+act('‹ 이전','month-prev')+'<strong aria-live="polite">'+year+'년 '+(month+1)+'월</strong>'+act('오늘','month-current')+act('다음 ›','month-next')+'</div><div class="calendar-grid">'+weekdays.map(d=>'<div class="weekday">'+d+'</div>').join('')+Array.from({length:Math.ceil((offset+days)/7)*7},(_,i)=>{const d=i-offset+1;return d<1||d>days?'<div class="calendar-day outside" aria-hidden="true"></div>':'<div class="calendar-day"><span class="day-number">'+d+'</span>'+dated.filter(t=>Number(t.date.slice(-2))===d).map(taskButton).join('')+'</div>';}).join('')+'</div><div class="calendar-agenda">'+(dated.map(t=>'<div class="agenda-group"><strong>'+t.date.slice(5).replace('-','월 ')+'일</strong>'+taskButton(t)+'<small> '+t.code+' · '+t.status+'</small></div>').join('')||state('예정된 작업 없음','다른 달이나 필터를 선택하세요.'))+'</div></div><aside class="calendar-side"><div class="panel"><h3>마감일 미지정</h3>'+(undated.map(taskButton).join('')||'<p class="meta">작업 없음</p>')+'</div></aside></div>';
+ list.hidden=view!=='list';cal.hidden=view!=='calendar';
+ }
+ root.querySelectorAll('[data-view-target]').forEach((button,i)=>{button.setAttribute('aria-pressed',String(i===0));button.onclick=()=>{view=i===0?'list':'calendar';root.querySelectorAll('[data-view-target]').forEach(el=>{el.classList.toggle('active',el===button);el.setAttribute('aria-pressed',String(el===button));});render();};});
+ body.addEventListener('input',render);
+ body.addEventListener('click',e=>{
+ const a=e.target.closest('[data-action]')?.dataset.action;
+ if(a==='filters-reset'){body.querySelector('input').value='';body.querySelectorAll('select').forEach(el=>el.selectedIndex=0);render();}
+ if(a?.startsWith('month-')){if(a==='month-current'){year=2026;month=10;}else{const next=new Date(year,month+(a==='month-next'?1:-1),1);year=next.getFullYear();month=next.getMonth();}render();cal.querySelector('[data-action="'+a+'"]').focus();}
+ });
+ render();return render;
+}
+planners.push(calendar(section('내 작업'),true),calendar(taskList,false));
+let activeTask=calendarData[0], formMode='edit', conflicting=false, removal='', dismissed=false, nextTaskId=185;
+function taskView(t){
+ activeTask=t;
+ detail.querySelector('.title').textContent=t.title;
+ description.textContent=t.description??(t.id==='TASK-184'?originalDescription:'');
+ const manager=t.code==='DF-042';
+ detail.querySelectorAll('.manager-only').forEach(e=>e.hidden=!manager);
+ projectRole.textContent=manager?'프로젝트 매니저 · '+t.role:'프로젝트 참여자 · '+t.role;
+ detail.querySelector('.crumb').textContent='작업 / '+t.id;
+ detail.querySelector('.title-copy .sub').textContent=t.id+' · '+t.code+' / '+t.module;
+ detail.querySelector('.bar > span').textContent=t.code+' / '+t.module+' / '+t.id;
+ detail.querySelectorAll('.steps > span:not(.right)').forEach(e=>e.classList.toggle('on',e.textContent===t.status));
+ const next={'할 일':'진행 중','진행 중':'검토 중','검토 중':'완료','완료':'진행 중'}[t.status];
+ set(detail,'.steps .right',act(next+'으로 이동','task-state','right soft'));
+ detail.querySelector('select[name=reminder]').value=t.date?'24시간 전':'마감일 없음';
+ detail.querySelector('[data-reminder-note]').textContent=t.date?'한국 시간 마감일 23:59 기준 · 이 작업에만 적용':'마감일 미지정 작업은 알림 대상이 아닙니다.';
+ show('작업 상세');
+}
+function form(mode){
+ formMode=mode;conflicting=false;
+ const f=taskForm.querySelector('form');f.reset();
+ taskForm.querySelector('h2').textContent=mode==='new'?'작업 등록':'작업 편집';
+ f.elements.title.value=mode==='new'?'':activeTask.title;
+ f.elements.description.value=mode==='new'?'':description.textContent;
+ f.elements.startDate.value=mode==='new'?'':(activeTask.startDate??'');
+ f.elements.dueDate.value=mode==='new'?'':activeTask.date;
+ f.querySelector('[data-task-error]').textContent='';
+ f.querySelector('[data-task-status]').textContent='';
+ f.elements.title.removeAttribute('aria-invalid');
+ show('작업 편집');
+}
+taskForm.querySelector('form').addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target,title=f.elements.title.value.trim(),error=f.querySelector('[data-task-error]');
+ if(!title){error.textContent='제목을 입력해 주세요.';f.elements.title.setAttribute('aria-invalid','true');f.elements.title.focus();return;}
+ if(conflicting){error.textContent='최신 저장값을 확인하고 편집을 계속해 주세요.';return;}
+ if(f.elements.startDate.value&&f.elements.dueDate.value&&f.elements.startDate.value>f.elements.dueDate.value){error.textContent='마감일은 시작일 이후로 지정해 주세요.';f.elements.dueDate.focus();return;}
+ const t=formMode==='new'?{...calendarData[0],id:'TASK-'+nextTaskId++,code:project,status:'할 일'}:activeTask;
+ t.title=title;t.module=f.elements.module.value;t.priority=f.elements.priority.value;t.owner=f.elements.owner.value;t.date=f.elements.dueDate.value;t.startDate=f.elements.startDate.value;t.description=f.elements.description.value;
+ if(formMode==='new')calendarData.push(t);
+ description.textContent=f.elements.description.value;
+ planners.forEach(fn=>fn());taskView(t);
+});
+function role(code){
+ project=code;
+ for(const root of [dash,modules,taskList]){
+ const main=root.querySelector('.main');
+ main.querySelectorAll('.bar > span:first-child,.crumb').forEach(el=>el.textContent=el.textContent.replace(/DF-\d+/g,code));
+ root.querySelector('.side .ptext small').textContent=code==='DF-042'?'프로젝트 매니저':'프로젝트 참여자';
+ root.querySelectorAll('.side .nav span').forEach(el=>{el.textContent=el.textContent.replace(/DF-\d+/g,code);});
+ if(root!==taskList){root.querySelectorAll('.content .cards,.content .grid2,.content .panel,.content .filters').forEach(el=>el.hidden=code!=='DF-042');root.querySelector('[data-role-empty]').hidden=code==='DF-042';}
+ }
+ dash.querySelector('.title .badge').textContent=code;
+ dash.querySelector('.project-settings').hidden=code!=='DF-042';
+ dash.querySelector('.manager-only').hidden=code!=='DF-042';
+ modules.querySelector('.heading-action').hidden=code!=='DF-042';
+ dash.querySelector('.sub').textContent=code==='DF-042'?'DevFlow 플랫폼의 로그인과 작업 관리 흐름 개선 · 프로젝트 매니저 최승호':'프로젝트 참여자 · 이 프로젝트의 작업을 확인할 수 있습니다.';
+ planners.forEach(fn=>fn());
+}
+const inviteBody=()=>section('초대 수락').querySelector('[data-invite]');
+const joinBody=()=>section('참여 신청').querySelector('[data-join]');
+const initialJoin=joinBody().innerHTML;
+const account=section('계정 삭제').querySelector('[data-account]'), initialAccount=account.innerHTML;
+function inviteState(){
+ const status=section('초대 수락').querySelector('select').value;
+ if(status!=='유효한 초대'){inviteBody().innerHTML=state(status,status==='이메일 불일치'?'초대 이메일과 같은 이메일로 다시 로그인하세요.':'프로젝트 매니저에게 새 초대 링크를 요청하세요.')+actions(btn('로그인','로그인'));return;}
+ inviteBody().innerHTML=state('플랫폼 개편 · DF-042','초대받은 이메일은 seungho@example.com입니다.')+(invitation==='authenticated'?actions(act('초대 수락','invite-accept','primary')):actions(act('로그인하고 계속','invite-login','primary'),act('가입하고 계속','invite-signup')));
+}
+function paintNotices(){
+ const mode=notif.querySelector('select').value, restricted=mode==='프로젝트 권한 없음';
+ const rows=[...notices,{kind:'마감 알림',reason:'내일 23:59 마감 예정',read:dismissed}].filter(x=>mode!=='미읽음'||!x.read);
+ notif.querySelector('[data-notices]').innerHTML=rows.map((x,i)=>state(x.kind+' · '+(x.read?'읽음':'미읽음'), '')+'<div class="meta" data-message="'+i+'"></div>'+(!restricted?actions(act('로그인 접근성 점검 · 작업 보기','notice-task')):'')).join('') || '<p>미읽음 알림이 없습니다.</p>';
+ rows.forEach((x,i)=>notif.querySelector('[data-message="'+i+'"]').textContent=restricted&&x.kind==='마감 알림'?'현재 프로젝트에 접근할 수 없습니다.':x.reason);
+}
+function paintCommon(){
+ const s=section('공통 화면 상태'),v=s.querySelector('select').value;
+ const body={'로딩':'작업을 불러오는 중입니다.','최초 빈 목록':'첫 작업을 추가할 수 있습니다.','검색 결과 없음':'필터를 초기화하거나 검색 조건을 변경하세요.','권한 없음':'이 화면에 접근할 수 없습니다.','서버 오류':'목록을 가져오지 못했습니다. 다시 시도하세요.'}[v];
+ s.querySelector('[data-common]').innerHTML=state(v,body)+(v==='최초 빈 목록'?actions(act('작업 추가','task-new')):v==='검색 결과 없음'?actions(btn('필터 변경','작업 목록')):v==='권한 없음'?actions(btn('프로젝트 전환','프로젝트 전환')):v==='서버 오류'?actions(btn('다시 시도','작업 목록')):'');
+}
+function modForm(a){
+ removal=a;
+ const own=a==='remove-own'||a==='remove-own-file', file=a.endsWith('file'), title=file?(own?'내 첨부 파일 삭제':'다른 사용자의 첨부 파일 삭제'):own?'내 댓글 삭제':'다른 사용자의 댓글 삭제';
+ moderation.querySelector('[data-moderation]').innerHTML='<form data-mod-form>'+state(title,file?(own?'접근성 메모.txt':'접근성-점검표.pdf')+' · 삭제 시 다운로드가 차단됩니다.':'삭제 후 작업 상세에서 댓글이 숨겨집니다.')+(own?'':field('삭제 사유','<textarea name="reason" required placeholder="예: 프로젝트와 무관한 내용"></textarea>'))+actions('<button class="btn primary" type="submit">삭제 확인</button>',btn('취소','작업 상세'))+'</form>';
+ show('콘텐츠 삭제');
+}
+moderation.addEventListener('submit',e=>{
+ e.preventDefault();const own=removal==='remove-own'||removal==='remove-own-file',file=removal.endsWith('file');
+ if(!own)notices.unshift({kind:file?'첨부 삭제':'댓글 삭제',reason:e.target.elements.reason.value,read:false});
+ const target=file?attachments.querySelectorAll('.row')[own?1:0]:comments.querySelectorAll('.row')[own?1:0];
+ if(target){target.hidden=true;target.querySelectorAll('button').forEach(x=>x.disabled=true);}
+ detail.querySelector('[data-detail-result]').textContent=file?'첨부 파일을 삭제했어요.':'댓글을 삭제했어요.';
+ moderation.querySelector('[data-moderation]').innerHTML=state('삭제 완료',own?'삭제가 완료되었습니다.':'삭제 사유를 당사자 앱 내 알림으로 전달했습니다.')+actions(btn('작업 상세','작업 상세'),...(own?[]:[btn('작성자 알림 미리보기','알림')]));
+ paintNotices();
+});
+const routes={
+ login(){if(deleted){deleted=false;}if(invitation){invitation='authenticated';inviteState();show('초대 수락');}else show('내 작업');},
+ signup(){show('로그인');},
+ 'invite-start'(){invitation=false;inviteState();show('초대 수락');},
+ 'invite-login'(){invitation=true;show('로그인');},
+ 'invite-signup'(){invitation=true;show('회원가입');},
+ 'invite-accept'(){invitation=false;inviteBody().innerHTML=state('초대 수락 완료','플랫폼 개편 · DF-042에 참여했습니다.')+actions(btn('프로젝트 열기','프로젝트','primary'));},
+ join(){const name=joinBody().querySelector('select').value;joinBody().innerHTML=state('신청 대기',name+' · 프로젝트 매니저가 신청을 검토합니다.')+actions(act('다른 프로젝트 신청','join-reset'));},
+ 'join-empty'(){joinBody().innerHTML=state('신청 가능한 프로젝트 없음','이미 받은 초대 링크로 프로젝트에 참여할 수 있습니다.')+actions(act('초대 링크에서 시작','invite-start'),act('프로젝트 목록으로 돌아가기','join-reset'));},
+ 'join-rejected'(){joinBody().innerHTML=state('신청 거절','플랫폼 개편 · DF-042 · 기존 신청은 이력으로 보존됩니다.')+actions(act('다시 신청','join-reset'));},
+ 'join-reset'(){joinBody().innerHTML=initialJoin;},
+ 'project-42'(){role('DF-042');show('프로젝트');},'project-78'(){role('DF-078');show('프로젝트');},
+ 'task-new'(){form('new');},'task-edit'(){form('edit');},
+ 'task-state'(){activeTask.status={'할 일':'진행 중','진행 중':'검토 중','검토 중':'완료','완료':'진행 중'}[activeTask.status];taskView(activeTask);planners.forEach(fn=>fn());},
+ conflict(){conflicting=true;const area=taskForm.querySelector('[data-task-status]');area.innerHTML=state('다른 사용자가 먼저 저장했어요.','최신 저장값과 제출값을 확인한 뒤 다시 편집하세요.')+'<p data-comparison></p>'+actions(act('편집 계속','resolve-conflict'));area.querySelector('[data-comparison]').textContent='최신 제목: '+activeTask.title+' · 접근성 / 내 제목: '+taskForm.querySelector('[name=title]').value;},
+ 'resolve-conflict'(){conflicting=false;taskForm.querySelector('[data-task-error]').textContent='';taskForm.querySelector('[name=title]').focus();},
+ approve(el){el.closest('.row').lastElementChild.textContent='승인됨';},reject(el){el.closest('.row').lastElementChild.textContent='거절됨';},
+ 'create-invite'(){section('초대 관리').querySelector('[data-invite-issued]').innerHTML=state('초대 링크 발급 완료','이메일에 연결된 링크 · 12월 2일 만료')+actions(act('초대 취소','revoke-invite'));},
+ 'revoke-invite'(){section('초대 관리').querySelector('[data-invite-issued]').innerHTML=state('초대 취소됨','이 초대 링크는 더 이상 사용할 수 없습니다.');},
+ handoff(){const node=section('업무 인계').querySelector('[data-handoff]');const values=[...node.querySelectorAll('select')].map(x=>x.value);node.innerHTML=state('비활성화 완료','작업 책임자: '+values[0]+' · 모듈 책임자: '+values[1])+actions(btn('참여자 관리','참여자 관리'));},
+ reauth(){if(!account.querySelector('input').value){account.querySelector('input').focus();return;}account.innerHTML=state('영구 삭제 확인','로그인 정보가 제거되고 세션이 종료됩니다.')+actions(act('영구 삭제','delete-account','primary'),btn('취소','계정 설정'));},
+ 'delete-account'(){deleted=true;show('삭제 완료');},
+ 'remove-own'(){modForm('remove-own');},'remove-own-file'(){modForm('remove-own-file');},'remove-comment'(){modForm('remove-comment');},'remove-file'(){modForm('remove-file');},
+ 'read-all'(){dismissed=true;notices.forEach(x=>x.read=true);paintNotices();},
+ 'notice-task'(){dismissed=true;notices.forEach(x=>x.read=true);taskView(calendarData[0]);},
+ 'admin-accounts'(){show('전역 계정 관리');},'admin-disable'(el){el.closest('.review-body').querySelector('.review-state').innerHTML='<strong>최승호 · 비활성 · USER</strong>';el.disabled=true;}
+};
+stage.addEventListener('change',e=>{
+ const {name,value}=e.target;
+ if(name==='invite-example')inviteState();
+ if(name==='account-example')account.innerHTML=value==='삭제 가능'?initialAccount:state('삭제 전 인계가 필요합니다','플랫폼 개편 · DF-042의 마지막 활성 프로젝트 매니저입니다. 후임 매니저 지정과 남은 작업·모듈 책임 인계를 마친 뒤 계속할 수 있습니다.')+actions(btn('프로젝트 확인','프로젝트'));
+ if(name==='notification-view')paintNotices();
+ if(name==='common-state')paintCommon();
+ if(name==='reminder')detail.querySelector('[data-reminder-note]').textContent=value==='마감일 없음'?'마감일 미지정 작업은 알림 대상이 아닙니다.':value==='끄기'?'이 작업의 마감 알림을 껐어요.':'한국 시간 마감일 23:59 기준 · '+value;
+});
+const all=[...stage.querySelectorAll('.wire')];
+const shortcuts=['로그인','회원가입','내 작업','프로젝트 전환','프로젝트','모듈','작업 목록','작업 상세','참여자 관리','ADMIN 관리','알림','계정 설정','공통 화면 상태'];
+all.forEach(s=>{
+ const name=s.dataset.name;
+ if(shortcuts.includes(name)){const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.go=name;tabs.append(b);}
+ s.querySelectorAll('.caption strong').forEach(el=>el.textContent=el.textContent.replace(' · 프로젝트 코드로 이름 구분',''));
+ const bar=s.querySelector('.main .bar');
+ if(bar){
+ const menu=document.createElement('nav');menu.className='review-menu';menu.setAttribute('aria-label','작업 공간');
+ const items=name==='ADMIN 관리'?['ADMIN 관리','운영 상태']:['내 작업','프로젝트 전환','알림','계정 설정'];
+ menu.innerHTML=items.map(item=>btn(item,item)).join('');
+ bar.after(menu);
+ }
+});
+document.addEventListener('click',e=>{
+ const go=e.target.closest('[data-go]');if(go){show(go.dataset.go);return;}
+ const task=e.target.closest('[data-task]');
+ if(task){taskView(calendarData.find(t=>t.id===task.dataset.task));return;}
+ const action=e.target.closest('[data-action]');
+ if(action&&routes[action.dataset.action])routes[action.dataset.action](action);
+});
+function show(name){
+ const target=section(name);if(!target)return;
+ if(deleted&&!['로그인','회원가입','삭제 완료'].includes(name))name='삭제 완료';
+ all.forEach(s=>s.classList.toggle('active',s.dataset.name===name));
+ document.querySelectorAll('[data-go]').forEach(b=>{const selected=b.dataset.go===name;if(b.parentElement===tabs)b.classList.toggle('active',selected);if(b.parentElement===tabs||b.closest('.review-menu')){if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}});
+ if(name==='알림')paintNotices();
+ const current=section(name);const heading=current.querySelector('.title,.login-box h2,.review-body h2')||current.querySelector('.caption strong');
+ if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+ window.scrollTo({top:0,behavior:'instant'});
+}
+document.querySelectorAll('[data-device]').forEach(button=>button.onclick=()=>{
+ stage.classList.toggle('mobile-preview',button.dataset.device==='mobile');
+ document.querySelectorAll('[data-device]').forEach(item=>{const selected=item===button;item.classList.toggle('active',selected);item.setAttribute('aria-pressed',String(selected));});
+});
+document.querySelectorAll('table.table').forEach(table=>{
+ const headers=[...table.querySelectorAll('th')].map(cell=>cell.textContent.trim());
+ table.querySelectorAll('tbody tr').forEach(row=>{[...row.cells].forEach((cell,i)=>cell.dataset.label=headers[i]||'동작');row.cells[0]?.classList.add('primary-cell');});
+});
+role('DF-042');paintNotices();paintCommon();show('로그인');
+})();
+</script></body></html>
 
 
 

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head><title>회원가입 · DevFlow</title></head>
+<body class="account-page">
+  <div data-preview-slot="signup-art"></div>
+  <main class="account-main">
+    <section class="panel account-panel" aria-labelledby="page-title">
+      <h1 id="page-title">계정 만들기</h1>
+      <p class="account-intro">가입을 완료한 뒤 프로젝트에 참여할 수 있어요.</p>
+      <p class="notice" data-sample="success" role="status">계정을 만들었습니다. 로그인하세요.</p>
+      <div class="notice error" data-sample="error" role="alert">
+        <p>입력한 내용을 확인해 주세요.</p>
+        <ul>
+          <li><a>입력 항목으로 이동</a></li>
+        </ul>
+      </div>
+      <form class="account-form" method="post" action="/signup">
+        <div class="field">
+          <label for="email">이메일</label>
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="name@company.com" required>
+          <p class="field-error" data-sample="field" id="email-error">이메일 입력을 확인해 주세요.</p>
+        </div>
+        <div class="field">
+          <label for="displayName">표시 이름</label>
+          <input id="displayName" name="displayName" type="text" autocomplete="nickname" required>
+          <p class="field-error" data-sample="field" id="displayName-error">표시 이름 입력을 확인해 주세요.</p>
+        </div>
+        <div class="field">
+          <label for="password">비밀번호</label>
+          <input id="password" name="password" type="password" autocomplete="new-password" required>
+          <p class="field-error" data-sample="field" id="password-error">비밀번호 입력을 확인해 주세요.</p>
+        </div>
+        <div class="field">
+          <label for="passwordConfirmation">비밀번호 확인</label>
+          <input id="passwordConfirmation" name="passwordConfirmation" type="password" autocomplete="new-password" required>
+          <p class="field-error" data-sample="field" id="passwordConfirmation-error">비밀번호 확인 입력을 확인해 주세요.</p>
+        </div>
+        <button class="primary" type="submit">계정 만들기</button>
+      </form>
+      <p class="account-switch">이미 계정이 있나요? <a href="/login">로그인</a></p>
+    </section>
+  </main>
+</body>
+</html>

@@ -32,4 +32,46 @@ Java 21, Spring Boot 4.2.0, Gradle 9.x, Spring MVC, Thymeleaf, Spring Data JPA, 
 
 ## 현재 상태
 
-요구사항, 화면, 데이터 모델, 아키텍처, 엔드포인트와 검증 기준을 대조해 초기 버전 설계를 확정했습니다. 확정 설계에 맞춘 개발 하네스도 검토를 마쳤습니다. 다음 단계는 화면 퍼블리싱입니다.
+초기 설계와 개발 하네스를 확정했습니다. 공통 레이아웃·로그인·가입·내 작업, 프로젝트·모듈에 이어 프로젝트 작업 화면의 초안을 준비했습니다.
+
+## 로컬 화면 미리보기
+
+Node.js로 `node scripts/preview-ui.mjs`를 실행하고 브라우저에서 `http://127.0.0.1:4173/login`을 엽니다. 폼에는 예시 값으로 입력하고, 내 작업에서 필터와 목록·캘린더 전환을 확인할 수 있습니다.
+
+| 경로 | 확인할 화면 |
+|---|---|
+| `/login?sample=error`, `/signup?sample=error` | 인증 오류, 가입 필드 오류와 이메일 보존 |
+| `/login`의 초대 링크에서 시작 | 링크 입력과 예시 초대 화면 |
+| `/my/tasks`, `/my/tasks?view=calendar` | 목록, 캘린더와 마감일 미지정 작업 |
+| `/my/tasks?sample=unread` | 헤더의 미읽음 알림 표시 |
+| `/my/tasks?sample=empty`, `/my/tasks?priority=URGENT` | 최초 빈 목록, 필터 결과 없음 |
+| `/my/tasks?sample=loading`, `/my/tasks?sample=forbidden`, `/my/tasks?sample=error` | 로딩, 접근 거부, 다시 시도 안내 |
+| `/projects`, `/projects?sample=empty`, `/projects?archived=true` | 참여 프로젝트, 최초 빈 목록, 보관 목록 |
+| `/projects/1`, `/projects/2`, `/projects/3` | 매니저 대시보드, 참여자 대시보드, 모듈·작업이 없는 프로젝트 |
+| `/projects/1/modules`, `/projects/1/modules/11`, `/projects/1/modules/13` | 모듈 목록, 미보관 작업이 있는 모듈, 보관할 수 있는 모듈 |
+| `/projects/1/modules/new`, `/projects/1/modules/11/edit`, `/projects/1/settings` | 모듈 추가·편집과 프로젝트 설정 |
+| `/projects/1/tasks`, `/projects/1/tasks?view=calendar`, `/projects/1/tasks?moduleId=11` | 프로젝트 작업 목록과 캘린더, 모듈 필터 |
+| `/projects/1/tasks/11`, `/projects/1/tasks/new?moduleId=11`, `/projects/1/tasks/11/edit` | 작업 상세, 계정 모듈 상세에서 진입하는 등록 폼, 작업 편집 |
+| `/projects/1/tasks/11/edit?sample=conflict` | 동시 수정 시 최신 저장값과 제출값 비교 |
+
+미리보기는 예시 데이터로 렌더링합니다. 프로젝트 설정, 모듈 변경, 작업 등록·편집·상태 변경·보관은 서버를 재시작할 때 초기화됩니다. 실제 인증, 권한 검증, 저장은 Spring MVC 연동에서 구현합니다. 참여 신청과 참여자 관리 링크에는 후속 묶음 안내가 표시됩니다.
+
+퍼블리싱 원본은 일반 HTML, CSS, JavaScript입니다. HTML의 미리보기 표식은 Node.js가 예시 데이터를 삽입하는 데 사용합니다. 아래 모델 속성은 향후 Spring MVC와 Thymeleaf를 연동할 때 참고하는 예시입니다. 로그인 이메일 필드명은 `email`을 사용합니다.
+
+내 작업은 `filters`, `view`, `state`, `projectOptions`, `roleLinks`와 보기·페이지·월 전환 URL을 모델에서 받습니다. 서버에서 필터를 유지한 URL을 생성합니다. 목록은 `tasks`, 캘린더는 일요일부터 필요한 주까지 채운 `calendarDays`와 `undatedTasks`를 사용합니다. 각 날짜의 `date`는 ISO 날짜 문자열 또는 `LocalDate`, `label`은 스크린 리더가 읽을 전체 날짜입니다. 템플릿에 연결된 세부 모델 속성은 [내 작업 템플릿](src/main/resources/templates/tasks/my-tasks.html)에서 확인할 수 있습니다.
+
+공통 헤더에는 로그인한 사용자의 미읽음 알림 수를 `unreadNotificationCount`로 전달합니다. 미읽음 수가 0보다 크면 상태등이 켜지고 스크린 리더에서 건수를 확인할 수 있습니다.
+
+프로젝트와 작업 역할은 각각 헤더와 역할 탭에서 선택합니다. `roleLinks`의 표시 이름은 모두·책임자·참여 중을 사용합니다. 접이식 필터의 적용 조건은 `activeFilterLabels`로 표시합니다. 목록 하단에는 `totalCount`, `sortLabel`, `pageSize`를 표시합니다.
+
+표 머리글과 모바일 필터는 `sort=title|status|priority|role|due|updated`, `direction=asc|desc`, `size=20|50`을 사용합니다. 서버는 허용된 `sort`와 `direction`을 모델에 전달하고, 정렬 후 페이지를 나눕니다. 기본 정렬은 마감일 오름차순이며 미지정 마감일은 마감일 정렬의 양쪽 방향에서 끝에 둡니다. 열을 바꾸면 첫 페이지부터 조회합니다.
+
+요약 카드의 `taskSummary`는 접근 가능한 미완료 작업을 프로젝트 선택 범위에서 집계합니다. 전체·책임자·참여자·7일 내 마감 수를 `total`, `owner`, `participant`, `dueSoon`으로 제공합니다. 목록·캘린더 전환, 역할 탭과 세부 필터에는 영향받지 않습니다.
+
+프로젝트 묶음은 `projects/index`, `projects/dashboard`, `projects/modules/index`, `projects/modules/detail`, `projects/editor` 뷰를 사용합니다. 공통 사이드바에는 `activeNav=projects`, 프로젝트 범위 화면에는 `activeProjectId`, `currentProjectCode`, `projectNavSection`, `projectArchived`를 전달합니다. 화면의 관리 동작은 `canManage`, `canManageModule` 등 서버 모델에서 판정한 값을 사용합니다. 프로젝트·모듈 편집 화면은 `formAction`, 보존할 입력값과 필드 오류를 받습니다. 역할·소속·보관 조건 검증은 각 엔드포인트에서 수행합니다.
+
+대시보드 집계와 상태 행에는 색상에 사용할 `code`를 전달합니다. 전체 작업과 진행 중 요약의 `progressValue`는 각각 완료 수와 진행 중 수이며, 막대의 `progressMax`는 전체 작업 수와 1 중 큰 값입니다. 모듈 목록의 완료율은 `completedCount`를 전체 작업 수로 나눠 표시합니다. 작업이 없는 모듈은 빈 막대와 빈 상태 문구를 표시합니다. 모듈 상세는 상태별 건수와 미완료 작업을 표시합니다.
+
+프로젝트 작업 초안은 `tasks/project-list`, `tasks/detail`, `tasks/editor`에 있습니다. 조회는 프로젝트별 GET 쿼리를 사용하고, 변경 폼은 명세의 POST 경로와 제출 키 또는 버전 필드를 사용합니다. 미리보기는 입력 오류와 동시 수정 화면을 보여주기 위해 예시 상태를 메모리에서 변경합니다. 댓글·첨부·이력과 실제 서버 트랜잭션은 후속 작업입니다.
+
+프로젝트 작업 제목 검색은 입력이 멈추면 기존 GET 경로를 요청해 결과 영역만 갱신합니다. Spring MVC 연동 시 검색·권한·페이지 처리는 서버에서 수행하고, 응답 HTML에는 검색 결과 영역과 보기 전환 링크를 유지합니다. 검색 버튼과 Enter는 일반 GET으로 동작합니다.

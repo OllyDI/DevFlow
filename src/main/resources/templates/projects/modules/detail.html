@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head><title>모듈 상세 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content project-content">
+    <nav class="breadcrumbs" aria-label="현재 위치">
+      <a href="/projects">프로젝트</a>
+      <a href="/projects/1" data-href="project.url" data-text="project.code">DF-001</a>
+      <a href="/projects/1/modules" data-href="moduleListUrl">모듈</a>
+    </nav>
+    <header class="entity-heading">
+      <div class="page-heading">
+        <div class="entity-title"><h1 data-text="module.name">계정</h1><span class="entity-badge" data-if="effectiveArchived">보관됨</span></div>
+        <p class="muted" data-text="module.description">인증, 세션, 계정 접근 흐름</p>
+        <p class="entity-meta"><span class="entity-badge badge-accent" data-text="module.leadLabel">책임자 최승호</span></p>
+      </div>
+      <a class="entity-button primary" href="/projects/1/tasks/new?moduleId=11" data-href="module.newTaskUrl" data-if="canCreateTask">작업 추가</a>
+    </header>
+    <p class="notice project-notice" role="status" data-if="successMessage" data-text="successMessage">저장했습니다.</p>
+    <p class="notice error project-notice" role="alert" data-if="formError" data-text="formError">입력 내용을 확인해 주세요.</p>
+    <section class="panel module-workspace" aria-labelledby="module-work-heading">
+      <section class="module-queue">
+        <header class="module-section-heading">
+          <h2 id="module-work-heading" data-text="taskSection">미완료 작업</h2>
+          <a class="entity-button" href="/projects/1/tasks?moduleId=11" data-href="module.tasksUrl">전체 작업 보기</a>
+        </header>
+        <ul class="module-statuses" aria-label="모듈 작업 상태">
+          <li data-each="statusRows">
+            <a href="/projects/1/tasks?moduleId=11&amp;status=TODO" data-href="row.url" data-palette="row.code">
+              <span data-text="row.label">할 일</span><strong data-text="row.count">1</strong>
+            </a>
+          </li>
+        </ul>
+        <ul class="dashboard-rows" data-if="hasModuleTasks">
+          <li data-each="moduleTasks">
+            <a class="entity-row" href="/projects/1/tasks/11" data-href="row.url">
+              <strong data-text="row.title">로그인 폼 검토</strong>
+              <span class="state-label" data-palette="row.status" data-text="row.detailLabel">진행 중</span>
+            </a>
+          </li>
+        </ul>
+        <p class="dashboard-empty" data-if="noModuleTasks" data-text="emptyQueue">미완료 작업이 없습니다.</p>
+      </section>
+      <details class="module-management" data-if="canManageModule" data-open="manageNeedsAttention">
+        <summary>모듈 관리</summary>
+        <div class="module-management-body">
+          <form class="module-lead project-form" method="post" action="/projects/1/modules/11/lead" data-action="module.leadUrl">
+            <label for="lead-user">모듈 책임자</label>
+            <div class="module-lead-controls">
+              <select id="lead-user" name="leadUserId" data-invalid="leadError">
+                <option value="">미지정</option>
+                <option data-each="leadOptions" data-value="row.id" data-selected="row.selected" data-text="row.name">최승호</option>
+              </select>
+              <button type="submit">책임자 저장</button>
+            </div>
+            <p class="field-error" id="lead-error" data-if="leadError" data-text="leadError">같은 프로젝트의 활성 참여자를 선택해 주세요.</p>
+          </form>
+          <a class="entity-button" href="/projects/1/modules/11/edit" data-href="module.editUrl">모듈 편집</a>
+          <details class="archive-disclosure" data-open="archiveNeedsAttention">
+            <summary>모듈 보관</summary>
+            <p>보관한 모듈과 작업 이력은 보관 목록에서 확인할 수 있습니다.</p>
+            <div data-if="archiveBlocked">
+              <p class="notice error">미보관 작업을 다른 모듈로 옮기거나 작업을 먼저 보관해 주세요.</p>
+              <a href="/projects/1/tasks?moduleId=11" data-href="module.tasksUrl">남은 작업 확인</a>
+            </div>
+            <form data-if="canArchiveModule" method="post" action="/projects/1/modules/11/archive" data-action="module.archiveUrl">
+              <button class="danger-button" type="submit">모듈 보관 확인</button>
+            </form>
+          </details>
+        </div>
+      </details>
+    </section>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

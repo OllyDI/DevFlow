@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head data-preview-fragment="head">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevFlow</title>
+  <link rel="stylesheet" href="/css/devflow.css">
+</head>
+<body>
+<section class="account-art" data-preview-fragment="accountArt">
+  <a class="brand" href="/login"><span class="brand-mark" aria-hidden="true">↗</span>DevFlow</a>
+  <div class="account-story" data-account-story="login">
+    <p class="account-headline">팀의 흐름을<br><strong>한눈에.</strong></p>
+    <p class="account-description">프로젝트와 모듈의 작업을 정리하고,<br>함께 완료까지 나아가세요.</p>
+  </div>
+  <div class="account-story" data-account-story="signup">
+    <p class="account-headline">DevFlow<br><strong>시작하기.</strong></p>
+    <p class="account-description">계정을 만든 뒤 프로젝트에 참여하세요.</p>
+  </div>
+</section>
+<aside class="sidebar" data-preview-fragment="sidebar">
+  <a class="brand" href="/my/tasks"><span class="brand-mark" aria-hidden="true">↗</span>DevFlow</a>
+  <p class="nav-label">WORKSPACE</p>
+  <nav aria-label="워크스페이스">
+    <a href="/my/tasks" data-nav="my-tasks" aria-current="page"><span class="nav-icon nav-icon-tasks" aria-hidden="true"></span>내 작업</a>
+    <a href="/projects" data-nav="projects"><span class="nav-icon nav-icon-projects" aria-hidden="true"></span>프로젝트</a>
+    <a href="/notifications"><span class="nav-icon nav-icon-notifications" aria-hidden="true"></span>알림</a>
+                  </nav>
+  <section class="sidebar-project" data-if="project">
+    <p class="nav-label" data-text="project.code">DF-001</p>
+    <nav aria-label="현재 프로젝트">
+      <a href="/projects/1" data-href="project.url" data-current="dashboardCurrent">대시보드</a>
+      <a href="/projects/1/modules" data-href="project.modulesUrl" data-current="modulesCurrent">모듈</a>
+      <a href="/projects/1/tasks" data-href="project.tasksUrl" data-current="tasksCurrent">작업</a>
+    </nav>
+  </section>
+  <div class="sidebar-profile">
+    <span class="profile-avatar" aria-hidden="true">최</span>
+    <span>최승호</span>
+  </div>
+</aside>
+<header class="toolbar" data-preview-fragment="toolbar">
+  <div class="toolbar-context">
+    <details class="dropdown project-menu">
+      <summary><span class="sr-only">프로젝트 전환: </span><span data-current-project>모든 프로젝트</span></summary>
+      <ul>
+        <li><a href="/my/tasks">모든 프로젝트</a></li>
+        <li><a href="/my/tasks?projectId=1">플랫폼 · 매니저</a></li>
+      </ul>
+    </details>
+  </div>
+  <form class="search" action="/search/tasks" method="get" role="search">
+    <label class="sr-only" for="global-query">전역 작업 검색</label>
+    <button type="submit" aria-label="작업 검색"><span class="search-icon" aria-hidden="true"></span></button>
+    <input id="global-query" name="q" type="search" placeholder="전체 작업 검색" required>
+  </form>
+  <div class="toolbar-actions">
+    <a class="toolbar-notifications" href="/notifications">
+      알림<span class="notification-indicator" aria-hidden="true"></span>
+      <span class="sr-only unread-count"> 읽지 않은 알림 2개</span>
+    </a>
+    <details class="dropdown user-menu">
+      <summary><span class="profile-avatar" aria-hidden="true">최</span><span class="sr-only">계정 메뉴</span></summary>
+      <ul>
+        <li><a href="/account/settings">계정 설정</a></li>
+        <li><form action="/logout" method="post"><button type="submit">로그아웃</button></form></li>
+      </ul>
+    </details>
+  </div>
+</header>
+<table hidden><thead><tr>
+  <th scope="col" role="columnheader" data-preview-fragment="taskSortColumn">
+    <span class="mobile-column-title">열 이름</span>
+    <a class="column-sort">
+      <span class="column-label">열 이름</span>
+      <span class="sort-arrow" aria-hidden="true">↕</span>
+      <span class="sr-only sort-action"> 오름차순 정렬</span>
+    </a>
+  </th>
+</tr></thead></table>
+<script data-preview-fragment="script" src="/js/devflow.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko">
+<head><title>프로젝트 작업 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content project-content">
+    <nav class="breadcrumbs" aria-label="현재 위치">
+      <a href="/projects">프로젝트</a>
+      <a href="/projects/1" data-href="project.url" data-text="project.code">DF-001</a>
+      <span aria-current="page">작업</span>
+    </nav>
+    <header class="entity-heading">
+      <div class="page-heading"><h1>프로젝트 작업</h1><p class="muted" data-text="project.name">플랫폼</p></div>
+    </header>
+    <nav class="entity-tabs" aria-label="작업 보관 상태">
+      <a href="/projects/1/tasks" data-href="activeUrl" data-current="activeView" data-search-link="active">전체 작업</a>
+      <a href="/projects/1/tasks?archived=true" data-href="archivedUrl" data-current="archived" data-search-link="archived">보관됨</a>
+    </nav>
+    <div class="panel work-panel">
+      <form role="search" method="get" action="/projects/1/tasks" data-action="listAction" aria-label="프로젝트 작업 검색과 필터" data-task-live-search>
+        <input type="hidden" name="view" data-value="view">
+        <input type="hidden" name="month" data-value="month">
+        <input type="hidden" name="archived" data-value="archivedValue">
+        <input type="hidden" name="due" data-value="due">
+        <input type="hidden" name="open" data-value="open">
+        <div data-if="calendarView" hidden>
+          <input type="hidden" name="sort" data-value="sort">
+          <input type="hidden" name="direction" data-value="direction">
+          <input type="hidden" name="size" data-value="size">
+        </div>
+        <div class="work-controls project-work-controls">
+          <div class="search task-search">
+            <label class="sr-only" for="task-query">작업 제목 검색</label>
+            <button type="submit" aria-label="작업 제목 검색"><span class="search-icon" aria-hidden="true"></span></button>
+            <input id="task-query" type="search" name="q" placeholder="작업 제목 검색" data-value="q">
+          </div>
+          <div class="view-controls">
+            <nav class="segments" aria-label="보기 방식">
+              <a href="/projects/1/tasks?view=list" data-href="listViewUrl" data-current="listView" data-search-link="list">목록</a>
+              <a href="/projects/1/tasks?view=calendar" data-href="calendarViewUrl" data-current="calendarView" data-search-link="calendar">캘린더</a>
+            </nav>
+            <button type="button" class="filter-toggle" aria-controls="project-task-filters" aria-expanded="true" hidden><span class="filter-icon" aria-hidden="true"></span>필터</button>
+          </div>
+        </div>
+        <div id="project-task-filters" class="filters project-task-filters">
+          <label>모듈<select name="moduleId"><option data-each="moduleOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">옵션</option></select></label>
+          <label>상태<select name="status"><option data-each="statusOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">옵션</option></select></label>
+          <label>종류<select name="type"><option data-each="typeOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">옵션</option></select></label>
+          <label>우선순위<select name="priority"><option data-each="priorityOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">옵션</option></select></label>
+          <label>책임자<select name="ownerId"><option data-each="ownerOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">옵션</option></select></label>
+          <label>마감 시작<input type="date" name="dueFrom" data-value="dueFrom"></label>
+          <label>마감 종료<input type="date" name="dueTo" data-value="dueTo"></label>
+          <div class="list-options" data-if="listView">
+            <label>정렬 기준<select name="sort"><option data-each="sortOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">옵션</option></select></label>
+            <label>정렬 방향<select name="direction"><option data-each="directionOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">옵션</option></select></label>
+            <label>페이지 크기<select name="size"><option data-each="sizeOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">옵션</option></select></label>
+          </div>
+          <div class="filter-actions"><a href="/projects/1/tasks" data-href="resetUrl" data-search-link="reset">초기화</a><button class="primary" type="submit">적용</button></div>
+        </div>
+      </form>
+      <p class="sr-only" role="status" data-task-search-status></p>
+      <div data-task-search-results>
+      <span hidden data-task-search-count data-text="searchResultMessage">검색 결과 7건</span>
+      <ul class="filter-summary" aria-label="적용된 필터" data-if="hasFilters"><li data-each="filterLabels" data-text="row.label">진행 중</li></ul>
+      <section class="empty" data-if="empty">
+        <h2 data-text="emptyTitle">표시할 작업이 없습니다</h2>
+        <p data-text="emptyHelp">조건을 바꿔서 다시 확인해 주세요.</p>
+        <a href="/projects/1/tasks" data-href="resetUrl" data-if="hasFilters">필터 초기화</a>
+        <a href="/projects/1/modules" data-href="project.modulesUrl" data-if="offerModules">모듈 목록 보기</a>
+      </section>
+      <section class="results" aria-labelledby="project-work-results" data-if="showList">
+        <h2 class="sr-only" id="project-work-results">프로젝트 작업 목록</h2>
+        <table class="work-table project-task-table" role="table" aria-labelledby="project-work-results">
+          <thead role="rowgroup"><tr role="row">
+            <th scope="col" role="columnheader" data-each="columns" data-aria-sort="row.ariaSort">
+              <span class="mobile-column-title" data-text="row.label">작업</span>
+              <a class="column-sort" href="/projects/1/tasks" data-href="row.url" data-label="row.actionLabel"><span data-text="row.label">작업</span><span class="sort-arrow" aria-hidden="true" data-text="row.arrow">↕</span></a>
+            </th>
+          </tr></thead>
+          <tbody role="rowgroup">
+            <tr class="work-row" role="row" data-each="tasks">
+              <td class="task-identity" role="cell"><a class="task-link" href="/projects/1/tasks/11" data-href="row.url" data-text="row.title">로그인 폼 검토</a><span class="task-location" data-text="row.meta">TASK-011 · 개선</span></td>
+              <td role="cell"><span class="card-label" aria-hidden="true">모듈</span><span data-text="row.moduleName">계정</span></td>
+              <td role="cell"><span class="card-label" aria-hidden="true">상태</span><span class="status-pill" data-palette="row.status" data-text="row.statusLabel">진행 중</span></td>
+              <td role="cell"><span class="card-label" aria-hidden="true">우선순위</span><span class="priority" data-tone-bind="row.priorityLabel" data-text="row.priorityLabel">높음</span></td>
+              <td role="cell"><span class="card-label" aria-hidden="true">책임자</span><span data-text="row.ownerName">최승호</span></td>
+              <td role="cell"><span class="card-label" aria-hidden="true">참여자</span><span class="project-task-people"><span class="profile-avatar" aria-hidden="true" data-if="row.hasPeople" data-text="row.personInitial">박</span><span aria-hidden="true" data-text="row.peopleCount">1명</span><span class="sr-only" data-text="row.peopleDescription">참여자 박준호</span></span></td>
+              <td class="task-date" role="cell"><span class="card-label" aria-hidden="true">마감일</span><span data-text="row.dueLabel">2026-12-04</span><small class="late" data-if="row.overdue">지연</small></td>
+              <td class="task-updated" role="cell"><span class="card-label" aria-hidden="true">최근 변경</span><span data-text="row.updated">2026-12-01 09:30</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="table-footer">
+          <p class="list-meta"><strong data-text="totalLabel">7건</strong><span data-text="sortLabel">마감일 · 오름차순</span><span data-text="sizeLabel">20개씩</span></p>
+          <nav class="pagination" aria-label="작업 목록 페이지">
+            <a href="/projects/1/tasks?page=1" data-if="previousPageUrl" data-href="previousPageUrl">이전</a>
+            <span data-text="pageLabel">1 / 1</span>
+            <a href="/projects/1/tasks?page=2" data-if="nextPageUrl" data-href="nextPageUrl">다음</a>
+          </nav>
+        </div>
+      </section>
+      <section class="calendar" aria-labelledby="project-month-title" data-if="showCalendar">
+        <div class="calendar-board">
+          <div class="calendar-controls">
+            <h2 id="project-month-title" data-text="monthLabel">2026년 12월</h2>
+            <nav class="month-navigation" aria-label="캘린더 월 이동">
+              <a href="#" data-href="previousMonthUrl">이전 달</a>
+              <a href="#" data-href="nextMonthUrl">다음 달</a>
+            </nav>
+          </div>
+          <div class="weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+          <ol class="calendar-days">
+            <li class="calendar-day" data-each="calendarDays" data-class="row.className">
+              <time data-datetime="row.date"><span class="day-number" aria-hidden="true" data-text="row.day">01</span><span class="sr-only" data-text="row.dateLabel">12월 1일</span></time>
+              <ul data-if="row.hasEvents">
+                <li data-each="row.events">
+                  <a href="/projects/1/tasks/11" data-href="row.url" data-title="row.title">
+                    <span class="calendar-task-code" data-text="row.moduleName">계정</span>
+                    <span class="calendar-task-title" data-text="row.title">로그인 폼 검토</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+          </ol>
+          <p class="calendar-empty" data-if="noEvents">이 달에 마감하는 작업이 없습니다.</p>
+        </div>
+        <section class="unscheduled" aria-labelledby="project-unscheduled-title">
+          <h3 id="project-unscheduled-title">마감일 미지정</h3>
+          <p data-if="noUndated">마감일이 지정되지 않은 작업이 없습니다.</p>
+          <ul data-if="hasUndated"><li data-each="undated"><a href="/projects/1/tasks/13" data-href="row.url" data-text="row.title">작업 링크 확인</a></li></ul>
+        </section>
+      </section>
+      </div>
+    </div>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

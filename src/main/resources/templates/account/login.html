@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head><title>로그인 · DevFlow</title></head>
+<body class="account-page">
+  <div data-preview-slot="login-art"></div>
+  <main class="account-main">
+    <section class="panel account-panel" aria-labelledby="page-title">
+      <h1 id="page-title">로그인</h1>
+      <p class="account-intro">DevFlow에서 팀의 작업을 이어가세요.</p>
+      <p class="notice" data-sample="success" role="status">계정을 만들었습니다. 로그인하세요.</p>
+      <div class="notice error" data-sample="error" role="alert">
+        <p>이메일 또는 비밀번호를 확인해 주세요.</p>
+        <ul>
+          <li><a>입력 항목으로 이동</a></li>
+        </ul>
+      </div>
+      <form class="account-form" method="post" action="/login">
+        <div class="field">
+          <label for="email">이메일</label>
+          <input id="email" name="email" type="email" autocomplete="username" placeholder="name@company.com" required>
+          <p class="field-error" data-sample="field" id="email-error">이메일 입력을 확인해 주세요.</p>
+        </div>
+        <div class="field">
+          <label for="password">비밀번호</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <p class="field-error" data-sample="field" id="password-error">비밀번호 입력을 확인해 주세요.</p>
+        </div>
+        <button class="primary" type="submit">로그인</button>
+      </form>
+      <p class="account-switch">계정이 없으신가요? <a href="/signup">회원가입</a></p>
+      <details class="invite-entry">
+        <summary><span class="invite-icon" aria-hidden="true">↗</span> 초대 링크에서 시작</summary>
+        <p id="invite-help">초대 메일에서 받은 링크를 붙여 넣어 주세요.</p>
+        <div class="invite-controls" data-invite-prefix="/invitations/">
+          <label class="sr-only" for="invite-url">초대 링크</label>
+          <input id="invite-url" type="url" autocomplete="off" spellcheck="false" aria-describedby="invite-help invite-error">
+          <button type="button">열기</button>
+        </div>
+        <p id="invite-error" class="field-error" role="alert"></p>
+        <noscript><p>초대 메일에서 링크를 직접 열어 주세요.</p></noscript>
+      </details>
+    </section>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

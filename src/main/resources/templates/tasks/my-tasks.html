@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+<head><title>내 작업 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content">
+    <div class="page-heading">
+      <h1>내 작업</h1>
+      <p class="muted">내가 책임지거나 참여 중인 미완료 작업</p>
+    </div>
+    <dl class="task-summary" aria-label="내 작업 요약">
+      <div class="summary-card" data-variant="TOTAL"><dt class="summary-card-label">미완료 작업</dt><dd class="summary-card-value" data-count="total">0</dd></div>
+      <div class="summary-card" data-variant="IN_PROGRESS"><dt class="summary-card-label">책임자</dt><dd class="summary-card-value" data-count="owner">0</dd></div>
+      <div class="summary-card" data-variant="PARTICIPANT"><dt class="summary-card-label">참여 중</dt><dd class="summary-card-value" data-count="participant">0</dd></div>
+      <div class="summary-card" data-variant="DUE_SOON"><dt class="summary-card-label">7일 내 마감</dt><dd class="summary-card-value" data-count="dueSoon">0</dd></div>
+    </dl>
+    <p class="notice" role="status"></p>
+    <div class="panel work-panel">
+      <div class="work-controls">
+        <nav class="role-nav" aria-label="작업 내 역할">
+          <a>모두</a>
+        </nav>
+        <div class="view-controls">
+          <nav class="segments" aria-label="보기 방식">
+            <a href="/my/tasks?view=list">목록</a>
+            <a href="/my/tasks?view=calendar">캘린더</a>
+          </nav>
+          <button type="button" class="filter-toggle" aria-controls="work-filters" aria-expanded="true" hidden>
+            <span class="filter-icon" aria-hidden="true"></span>필터
+          </button>
+        </div>
+      </div>
+      <ul class="filter-summary" aria-label="적용된 세부 필터">
+        <li>진행 중</li>
+      </ul>
+      <form id="work-filters" class="filters" data-filter-view="list" method="get" action="/my/tasks" aria-label="작업 필터">
+        <input type="hidden" name="view" value="list">
+        <input type="hidden" name="month">
+        <input type="hidden" name="sort">
+        <input type="hidden" name="direction">
+        <input type="hidden" name="size">
+        <input type="hidden" name="projectId">
+        <input type="hidden" name="role">
+        <label>상태<select name="status"><option value="">전체</option>
+          <option value="TODO">할 일</option>
+          <option value="IN_PROGRESS">진행 중</option>
+          <option value="IN_REVIEW">검토 중</option>
+        </select></label>
+        <label>우선순위<select name="priority"><option value="">전체</option>
+          <option value="URGENT">긴급</option>
+          <option value="HIGH">높음</option>
+          <option value="NORMAL">보통</option>
+          <option value="LOW">낮음</option>
+        </select></label>
+        <label>마감 시작<input type="date" name="dueFrom"></label>
+        <label>마감 종료<input type="date" name="dueTo"></label>
+        <div class="list-options">
+          <label class="compact-sort">정렬 기준<select name="sort">
+            <option value="due">마감일</option>
+            <option value="title">작업 제목</option>
+            <option value="status">상태</option>
+            <option value="priority">우선순위</option>
+            <option value="role">내 역할</option>
+            <option value="updated">최근 수정</option>
+          </select></label>
+          <label class="compact-sort">정렬 방향<select name="direction">
+            <option value="asc">오름차순</option>
+            <option value="desc">내림차순</option>
+          </select></label>
+          <label>페이지 크기<select name="size">
+            <option value="20">20개</option>
+            <option value="50">50개</option>
+          </select></label>
+        </div>
+        <div class="filter-actions"><a href="/my/tasks">초기화</a><button class="primary" type="submit">적용</button></div>
+      </form>
+      <section class="empty" data-state="empty">
+        <h2>아직 배정된 작업이 없습니다</h2>
+        <p>프로젝트에 참여하거나 프로젝트 작업 목록에서 나를 지정할 수 있습니다.</p>
+        <a href="/project-join-requests/new">프로젝트 참여 신청</a>
+        <a href="/projects">프로젝트 열기</a>
+      </section>
+      <section class="empty" data-state="no-results">
+        <h2>조건에 맞는 작업이 없습니다</h2>
+        <p>필터를 바꾸거나 초기화해 주세요.</p>
+        <a href="/my/tasks">필터 초기화</a>
+      </section>
+      <section class="empty" data-state="error">
+        <h2>작업을 불러오지 못했습니다</h2>
+        <a href="/my/tasks">다시 시도</a>
+      </section>
+      <section class="empty" data-state="forbidden">
+        <h2>이 작업 목록에 접근할 수 없습니다</h2>
+        <a href="/projects">프로젝트 열기</a>
+      </section>
+      <section class="empty" data-state="loading" aria-busy="true">
+        <h2>작업을 불러오는 중입니다</h2>
+      </section>
+      <section class="results" data-state="list" aria-labelledby="results-title">
+        <h2 class="sr-only" id="results-title">작업 목록</h2>
+        <table class="work-table" role="table" aria-labelledby="results-title">
+          <thead role="rowgroup"><tr role="row">
+            <th scope="col" data-sort-key="title">작업 · 프로젝트 / 모듈</th>
+            <th scope="col" data-sort-key="status">상태</th>
+            <th scope="col" data-sort-key="priority">우선순위</th>
+            <th scope="col" data-sort-key="role">내 역할</th>
+            <th scope="col" data-sort-key="due">마감일</th>
+            <th scope="col" data-sort-key="updated">최근 수정</th>
+          </tr></thead>
+          <tbody role="rowgroup">
+            <tr class="work-row" data-repeat="task" role="row">
+              <td class="task-identity" role="cell">
+                <a class="task-link">작업 제목</a>
+                <span class="task-location"><span data-task="projectName">프로젝트</span><span aria-hidden="true">/</span><span data-task="moduleName">모듈</span></span>
+              </td>
+              <td role="cell"><span class="card-label" aria-hidden="true">상태</span><span class="status-pill" data-task="statusLabel">상태</span></td>
+              <td role="cell"><span class="card-label" aria-hidden="true">우선순위</span><span class="priority" data-task="priorityLabel">우선순위</span></td>
+              <td role="cell"><span class="card-label" aria-hidden="true">내 역할</span><span class="role-pill" data-task="roleLabel">내 역할</span></td>
+              <td class="task-date" role="cell"><span class="card-label" aria-hidden="true">마감일</span><span data-task="dueLabel">마감일</span><small class="late">지연</small></td>
+              <td class="task-updated" role="cell"><span class="card-label" aria-hidden="true">최근 수정</span><span data-task="updatedLabel">최근 수정</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="table-footer">
+          <p class="list-meta"><strong>0건</strong><span>마감일 · 오름차순</span><span>20개씩</span></p>
+          <nav class="pagination" aria-label="작업 목록 페이지">
+                        <span></span>
+                      </nav>
+        </div>
+      </section>
+      <section class="calendar" data-state="calendar" aria-labelledby="month-title">
+        <div class="calendar-board">
+          <div class="calendar-controls">
+            <h2 id="month-title">2026년 12월</h2>
+            <nav class="month-navigation" aria-label="캘린더 월 이동">
+              <a href="#">이전 달</a>
+              <a href="#">다음 달</a>
+            </nav>
+          </div>
+          <div class="weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+          <ol class="calendar-days">
+            <li class="calendar-day" data-repeat="day">
+              <time><span class="day-number" aria-hidden="true">01</span><span class="sr-only">12월 1일</span></time>
+              <ul>
+                <li>
+                  <a>
+                    <span class="calendar-task-code">CORE</span>
+                    <span class="calendar-task-title">작업 제목</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+          </ol>
+          <p class="calendar-empty">이 달에 마감하는 작업이 없습니다.</p>
+        </div>
+        <section class="unscheduled" aria-labelledby="unscheduled-title">
+          <h3 id="unscheduled-title">마감일 미지정</h3>
+          <p>마감일이 지정되지 않은 작업이 없습니다.</p>
+          <ul><li><a>CORE · 작업 제목</a></li></ul>
+        </section>
+      </section>
+    </div>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

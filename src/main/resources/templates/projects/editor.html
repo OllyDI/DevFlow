@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head><title>설정 및 편집 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content project-content">
+    <nav class="breadcrumbs" aria-label="현재 위치">
+      <a href="/projects">프로젝트</a>
+      <a href="/projects/1" data-href="project.url" data-text="project.code">DF-001</a>
+      <span aria-current="page" data-text="sectionLabel">대시보드</span>
+    </nav>
+    <header class="page-heading">
+      <h1 data-text="editorTitle">모듈 편집</h1>
+      <p class="muted" data-text="editorDescription">이름과 설명을 수정합니다.</p>
+    </header>
+    <p class="notice error project-notice" role="alert" data-if="formError" data-text="formError">입력 내용을 확인해 주세요.</p>
+    <div class="panel editor-shell">
+      <form class="project-form editor-form" method="post" action="/projects/1/modules/11/edit" data-action="formAction">
+        <section class="editor-section" aria-labelledby="entity-basic-heading">
+          <header class="editor-section-heading"><h2 id="entity-basic-heading">기본 정보</h2></header>
+          <div class="editor-fields">
+            <div class="field">
+              <label for="entity-name">이름 <span class="muted">(필수)</span></label>
+              <input id="entity-name" name="name" maxlength="100" required data-value="nameValue" data-invalid="nameError">
+              <p class="field-error" id="name-error" data-if="nameError" data-text="nameError">입력한 이름을 확인해 주세요.</p>
+            </div>
+            <div class="field">
+              <label for="entity-description">설명</label>
+              <textarea id="entity-description" name="description" rows="4" data-text="descriptionValue"></textarea>
+            </div>
+          </div>
+        </section>
+        <section class="editor-section editor-section-people" aria-labelledby="participation-heading" data-if="isSettings">
+          <header class="editor-section-heading"><h2 id="participation-heading">프로젝트 참여</h2></header>
+          <div class="editor-fields editor-policy-fields">
+            <div class="field">
+              <label for="join-policy">참여 방식</label>
+              <select id="join-policy" name="joinPolicy" data-invalid="policyError">
+                <option value="APPLICATION_AND_INVITE" data-selected="openPolicy">참여 신청과 초대</option>
+                <option value="INVITE_ONLY" data-selected="inviteOnlyPolicy">초대 전용</option>
+              </select>
+              <p class="field-error" id="policy-error" data-if="policyError" data-text="policyError">참여 방식을 선택해 주세요.</p>
+            </div>
+            <p class="editor-help">초대 전용으로 바꾸어도 이미 접수한 참여 신청은 처리할 수 있습니다.</p>
+          </div>
+        </section>
+        <footer class="editor-footer">
+          <a class="entity-button" href="/projects/1/modules" data-href="cancelUrl">취소</a>
+          <button class="primary" type="submit" data-text="submitLabel">저장</button>
+        </footer>
+      </form>
+      <details class="panel-archive archive-disclosure" data-if="isSettings">
+        <summary>프로젝트 보관</summary>
+        <p>보관하면 하위 모듈과 작업이 읽기 전용으로 바뀝니다. 기존 참여자는 업무 기록을 계속 열 수 있습니다.</p>
+        <form method="post" action="/projects/1/archive" data-action="project.archiveUrl">
+          <button class="danger-button" type="submit">프로젝트 보관 확인</button>
+        </form>
+      </details>
+    </div>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

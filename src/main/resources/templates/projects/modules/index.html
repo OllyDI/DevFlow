@@ -16,7 +16,7 @@
       <a class="entity-button primary" data-if="canAddInList" href="/projects/1/modules/new" data-href="project.newModuleUrl">모듈 추가</a>
     </header>
     <nav class="entity-tabs" aria-label="모듈 보관 상태">
-      <a href="/projects/1/modules" data-href="listUrl" data-current="activeView">진행 중</a>
+      <a href="/projects/1/modules" data-href="listUrl" data-current="activeView">모듈</a>
       <a href="/projects/1/modules?archived=true" data-href="archivedUrl" data-current="archived">보관됨</a>
     </nav>
     <ul class="entity-grid catalog-grid" data-if="hasModules">
@@ -24,6 +24,7 @@
         <div class="entity-topline">
           <h2 data-text="row.name">계정</h2>
           <span class="entity-badge" data-if="row.effectiveArchived">보관됨</span>
+          <span class="state-label" data-variant="DONE" data-if="row.allTasksDone">작업 완료</span>
         </div>
         <p class="muted module-description" data-text="row.description">인증, 세션, 계정 접근 흐름</p>
         <span class="entity-badge module-owner" data-accent="row.hasLead" data-text="row.leadLabel">책임자 최승호</span>

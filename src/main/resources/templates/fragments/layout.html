@@ -49,11 +49,14 @@
       </ul>
     </details>
   </div>
-  <form class="search" action="/search/tasks" method="get" role="search">
-    <label class="sr-only" for="global-query">전역 작업 검색</label>
-    <button type="submit" aria-label="작업 검색"><span class="search-icon" aria-hidden="true"></span></button>
-    <input id="global-query" name="q" type="search" placeholder="전체 작업 검색" required>
-  </form>
+  <div class="header-search">
+    <form class="global-form" role="search" method="get" action="/search/tasks">
+      <label class="sr-only" for="global-query">전역 작업 검색</label>
+      <button aria-label="검색 결과 전체 보기"><span class="search-icon" aria-hidden="true"></span></button>
+      <input id="global-query" name="q" type="search" placeholder="전체 작업 검색" autocomplete="off" aria-controls="global-matches">
+    </form>
+    <div id="global-matches" class="suggestions" data-global-results hidden></div>
+  </div>
   <div class="toolbar-actions">
     <a class="toolbar-notifications" href="/notifications">
       알림<span class="notification-indicator" aria-hidden="true"></span>
@@ -81,3 +84,16 @@
 <script data-preview-fragment="script" src="/js/devflow.js" defer></script>
 </body>
 </html>
+
+<details class="dropdown inbox-menu" data-preview-fragment="inbox"><summary class="toolbar-notifications">알림<span class="notification-indicator" aria-hidden="true"></span><span class="sr-only" data-text="countLabel"></span></summary>
+<div class="inbox-pop"><strong>최근 알림</strong><form class="inbox-line" data-accent="row.unread" method="post" data-action="row.action" data-each="latest">
+  <button data-label="row.label">
+    <span class="event-kind" data-text="row.kind"></span>
+    <span class="event-text">
+      <strong data-text="row.title"></strong><span class="event-summary" data-text="row.subject"></span>
+      <small data-if="row.reason" data-text="row.reason"></small>
+      <small class="event-meta"><span class="event-read" data-text="row.state"></span><span data-if="row.project" data-text="row.project"></span><span data-text="row.time"></span></small>
+    </span>
+  </button>
+</form>
+<p data-if="empty">받은 알림이 없습니다.</p><a href="/notifications">전체 알림 보기 →</a></div></details>

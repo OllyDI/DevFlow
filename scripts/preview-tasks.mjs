@@ -5,13 +5,13 @@ const types = { FEATURE: '기능', BUG: '버그', IMPROVEMENT: '개선', OPERATI
 const priorities = { LOW: '낮음', NORMAL: '보통', HIGH: '높음', URGENT: '긴급' };
 const nextStates = { TODO: ['IN_PROGRESS'], IN_PROGRESS: ['IN_REVIEW', 'TODO'], IN_REVIEW: ['DONE', 'IN_PROGRESS'], DONE: ['IN_PROGRESS'] };
 const directions = { asc: '오름차순', desc: '내림차순' };
-const filterKeys = ['q', 'status', 'moduleId', 'type', 'priority', 'ownerId', 'dueFrom', 'dueTo', 'due', 'open'];
+const filterKeys = ['q', 'status', 'moduleId', 'type', 'priority', 'ownerId', 'dueFrom', 'dueTo', 'due'];
 const currentUser = 1;
 const dateFormat = /^\d{4}-\d{2}-\d{2}$/;
 const pad = (n) => String(n).padStart(2, '0');
 const monthKey = (d) => d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1);
 const todayMonth = '2026-12';
-const newTimestamp = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16);
+export const newTimestamp = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 16);
 const compareText = (a, b) => a.localeCompare(b, 'ko');
 const compareDue = (a, b) => compareText(a.due || '9999-99-99', b.due || '9999-99-99');
 
@@ -67,17 +67,19 @@ function taskCalendar(rows, month, url) {
 }
 
 // Purely local examples. The Spring application owns authentication, CSRF, authorization and persistence.
-export function createTaskPreview({ tasks, people, memberships, display, finish, feedback, isOverdue, isDueSoon }) {
+export function createTaskPreview({ collaboration, getViewer, tasks, people, memberships, display, finish, feedback, isOverdue, isDueSoon }) {
   let nextId = Math.max(...tasks.map((task) => task.id)) + 1;
   const creationKeys = new Map();
 
-  return async function route(request, query, data, ownModules, taskId, action) {
+
+  return async function route(request, query, data, ownModules, taskId, action, projectState) {
+    const currentUser = getViewer();
     const { project } = data;
     const listAction = project.url + '/tasks';
     const owned = tasks.filter((task) => task.projectId === project.id);
     const moduleFor = (id) => ownModules.find((module) => module.id === Number(id));
     const moduleName = (id) => moduleFor(id)?.name || '공통';
-    const isArchived = (task) => Boolean(project.archived || task.archived || moduleFor(task.moduleId)?.archived);
+    const isArchived = (task) => Boolean(projectState.archived || task.archived || moduleFor(task.moduleId)?.archived);
     const memberIds = memberships.get(project.id) || [];
     const labels = new Map([[project.id * 100 + 1, '접근성'], [project.id * 100 + 2, '운영'], [project.id * 100 + 3, '사용성']]);
     const memberName = (id) => people.get(Number(id)) || '미지정';
@@ -89,17 +91,25 @@ export function createTaskPreview({ tasks, people, memberships, display, finish,
     const missing = () => issue(404, '작업을 찾을 수 없습니다', '프로젝트에서 접근 가능한 작업을 다시 확인해 주세요.');
     const forbidden = () => issue(403, '작업을 변경할 권한이 없습니다', '프로젝트 내 작업 권한을 확인해 주세요.');
     const archivedConflict = () => issue(409, '보관된 작업을 변경할 수 없습니다', '기존 작업과 이력은 보관 목록에서 확인할 수 있습니다.');
+    const completedConflict = () => issue(409, '완료된 프로젝트입니다', '작업을 추가하거나 변경하려면 프로젝트를 다시 열어 주세요.');
     const task = owned.find((item) => String(item.id) === taskId);
+    const collaborationContext = task ? {
+      task, project: { get manager() { return project.manager; }, get archived() { return projectState.archived; }, get completed() { return projectState.completed; } }, isArchived: () => isArchived(task), url: taskUrl(task.id), query,
+      uploadFailure: query.get('sample') === 'upload-failure',
+    } : null;
     const mapTask = (item) => {
       const code = 'TASK-' + String(item.id).padStart(3, '0');
       const names = item.participantIds.map(memberName);
+      const useDeadlineSignal = project.workOpen && !isArchived(item);
+      const overdue = useDeadlineSignal && isOverdue(item);
       return {
         ...item, code, url: taskUrl(item.id), meta: code + ' · ' + types[item.type],
         statusLabel: statuses[item.status], typeLabel: types[item.type], priorityLabel: priorities[item.priority],
         moduleName: moduleName(item.moduleId), ownerName: memberName(item.ownerId),
         personInitial: names[0]?.slice(0, 1), hasPeople: names.length > 0, peopleCount: names.length + '명',
         peopleDescription: names.length ? '참여자 ' + names.join(', ') : '참여자 없음', peopleLabel: names.join(', ') || '미지정',
-        overdue: !isArchived(item) && isOverdue(item), dueLabel: item.due || '미지정', startLabel: item.start || '미지정',
+        overdue, dueTone: overdue ? 'OVERDUE' : useDeadlineSignal && isDueSoon(item) ? 'DUE_SOON' : 'TODO',
+        dueLabel: item.due || '미지정', startLabel: item.start || '미지정',
         description: item.description || '등록된 설명이 없습니다.',
       };
     };
@@ -108,13 +118,17 @@ export function createTaskPreview({ tasks, people, memberships, display, finish,
     function list() {
       const archived = query.get('archived') === 'true';
       const filter = Object.fromEntries(filterKeys.map((key) => [key, query.get(key) || '']));
+      const selectedCompletion = query.get('completion');
+      const completion = ['open', 'done'].includes(selectedCompletion) ? selectedCompletion : query.get('open') === 'true' ? 'open' : '';
       const tabScope = owned.filter((item) => isArchived(item) === archived);
-      const matches = tabScope.filter((item) =>
+      const filtered = tabScope.filter((item) =>
         (!filter.q.trim() || item.title.toLocaleLowerCase('ko').includes(filter.q.trim().toLocaleLowerCase('ko'))) &&
         ['status', 'moduleId', 'type', 'priority', 'ownerId'].every((key) => !filter[key] || String(item[key] ?? '') === filter[key]) &&
         (!filter.dueFrom || item.due && item.due >= filter.dueFrom) && (!filter.dueTo || item.due && item.due <= filter.dueTo) &&
-        (filter.due !== 'overdue' || isOverdue(item)) && (filter.due !== 'soon' || isDueSoon(item)) &&
-        (filter.open !== 'true' || item.status !== 'DONE'));
+        (filter.due !== 'overdue' || project.workOpen && isOverdue(item)) &&
+        (filter.due !== 'soon' || project.workOpen && isDueSoon(item)));
+      const doneCount = filtered.filter((item) => item.status === 'DONE').length;
+      const matches = completion ? filtered.filter((item) => (item.status === 'DONE') === (completion === 'done')) : filtered;
       const sortColumns = {
         title: { label: '작업', first: 'asc', compare: (a,b) => compareText(a.title,b.title) },
         module: { label: '모듈', first: 'asc', compare: (a,b) => compareText(moduleName(a.moduleId),moduleName(b.moduleId)) },
@@ -136,11 +150,14 @@ export function createTaskPreview({ tasks, people, memberships, display, finish,
       const month = /^[12]\d{3}-(0[1-9]|1[0-2])$/.test(query.get('month')) ? query.get('month') : todayMonth;
       const order = direction === 'asc' ? 1 : -1;
       matches.sort((a, b) => {
+        if (view === 'list' && (a.status === 'DONE') !== (b.status === 'DONE')) {
+          return a.status === 'DONE' ? 1 : -1;
+        }
         if (sort === 'due' && Boolean(a.due) !== Boolean(b.due)) return compareDue(a, b);
         return sortColumns[sort].compare(a, b) * order || compareDue(a, b) || compareText(b.updated, a.updated) || b.id - a.id;
       });
       function url(changes = {}) {
-        const params = new URLSearchParams(Object.entries({ ...filter, archived: archived ? 'true' : '', view, month, sort, direction, size, ...changes }).filter(([, value]) => value));
+        const params = new URLSearchParams(Object.entries({ ...filter, completion, archived: archived ? 'true' : '', view, month, sort, direction, size, ...changes }).filter(([, value]) => value));
         if (params.get('view') === 'calendar') params.delete('page');
         else params.delete('month');
         return listAction + '?' + params;
@@ -150,30 +167,44 @@ export function createTaskPreview({ tasks, people, memberships, display, finish,
         filter.type && types[filter.type], filter.priority && '우선순위 ' + (priorities[filter.priority] || filter.priority),
         filter.ownerId && '책임자 ' + memberName(filter.ownerId),
         (filter.dueFrom || filter.dueTo) && '마감일 ' + (filter.dueFrom || '시작 제한 없음') + ' ~ ' + (filter.dueTo || '종료 제한 없음'),
-        filter.due === 'overdue' && '지연 작업', filter.due === 'soon' && '7일 내 마감', filter.open === 'true' && '미완료 작업',
+        filter.due === 'overdue' && '지연 작업', filter.due === 'soon' && '7일 내 마감',
       ].filter(Boolean).map((label) => ({ label }));
       const listView = view === 'list';
-      const activeTaskList = !project.archived && !archived;
+      const activeTaskList = project.workOpen && !archived;
       const hasFilters = Object.values(filter).some(Boolean);
+      const hasConditions = hasFilters || Boolean(completion);
       const rows = matches.map(mapTask);
+      const pageRows = rows.slice((page - 1) * size, page * size);
+      const incompleteCount = rows.filter((row) => row.status !== 'DONE').length;
+      const groups = [
+        { key: 'open', id: 'work-incomplete', title: '미완료 작업', tone: 'IN_PROGRESS', count: incompleteCount, unscopedCount: filtered.length - doneCount },
+        { key: 'done', id: 'work-completed', title: '완료 작업', tone: 'DONE', count: rows.length - incompleteCount, unscopedCount: doneCount },
+      ];
+      const scopeLinks = groups.map(({ key, title, tone, unscopedCount }) => ({
+        id: 'completion-' + key, title, tone, countLabel: unscopedCount + '건', selected: completion === key,
+        href: url({ completion: completion === key ? '' : key }),
+      }));
+      const taskGroups = groups.map(({ key, id, title, tone, count }) => ({
+        id, title, tone, countLabel: count + '건', tasks: pageRows.filter((row) => (row.status === 'DONE') === (key === 'done')),
+      })).filter((group) => group.tasks.length > 0);
       const columns = Object.entries(sortColumns).map(([key, column]) => {
         const active = key === sort;
         const next = active ? (direction === 'asc' ? 'desc' : 'asc') : column.first;
-        return { label: column.label, ariaSort: active ? (direction === 'asc' ? 'ascending' : 'descending') : '',
+        return { label: column.label, ariaSort: active ? (incompleteCount > 0 && incompleteCount < rows.length ? 'other' : direction === 'asc' ? 'ascending' : 'descending') : '',
           actionLabel: column.label + ' ' + directions[next] + ' 정렬',
           arrow: active ? (direction === 'asc' ? '↑' : '↓') : '↕', url: url({ sort: key, direction: next }) };
       });
       return display('tasks/project-list', {
-        ...base, ...filter, pageTitle: '프로젝트 작업', view, month, sort, direction, size,
+        ...base, ...filter, pageTitle: '프로젝트 작업', completion, view, month, sort, direction, size,
         archived, archivedValue: archived ? 'true' : '', activeView: !archived, activeUrl: url({ archived: '' }), archivedUrl: url({ archived: 'true' }),
         listView, calendarView: !listView, listViewUrl: url({ view: 'list' }), calendarViewUrl: url({ view: 'calendar' }),
-        filterLabels, hasFilters,
-        resetUrl: url(Object.fromEntries(filterKeys.map((key) => [key, '']))),
-        empty: !rows.length, offerModules: !rows.length && !hasFilters && activeTaskList,
-        emptyTitle: hasFilters ? '조건에 맞는 작업이 없습니다' : archived ? '보관된 작업이 없습니다' : '등록된 작업이 없습니다',
-        emptyHelp: hasFilters ? '검색어와 필터를 변경하거나 초기화해 주세요.' : activeTaskList ? '작업은 모듈 상세에서 추가할 수 있습니다.' : '표시할 작업이 생기면 여기에서 확인할 수 있습니다.',
+        filterLabels, hasFilters, hasConditions,
+        resetUrl: url({ ...Object.fromEntries(filterKeys.map((key) => [key, ''])), completion: '' }),
+        empty: !rows.length, offerModules: !rows.length && !hasConditions && activeTaskList,
+        emptyTitle: hasConditions ? '조건에 맞는 작업이 없습니다' : archived ? '보관된 작업이 없습니다' : '등록된 작업이 없습니다',
+        emptyHelp: hasConditions ? '검색어 또는 선택한 필터를 확인해 주세요.' : activeTaskList ? '작업은 모듈 상세에서 추가할 수 있습니다.' : '표시할 작업이 생기면 여기에서 확인할 수 있습니다.',
         showList: listView && rows.length > 0, showCalendar: !listView && rows.length > 0,
-        tasks: rows.slice((page - 1) * size, page * size), columns,
+        scopeLinks, taskGroups, columns,
         totalLabel: rows.length + '건', searchResultMessage: '검색 결과 ' + rows.length + '건',
         sortLabel: sortColumns[sort].label + ' · ' + directions[direction], sizeLabel: size + '개씩',
         pageLabel: page + ' / ' + totalPages, previousPageUrl: page > 1 ? url({ page: page - 1 }) : '', nextPageUrl: page < totalPages ? url({ page: page + 1 }) : '',
@@ -187,26 +218,28 @@ export function createTaskPreview({ tasks, people, memberships, display, finish,
       });
     }
 
-    function detail(status = 200, formError = '') {
-      const readOnly = isArchived(task);
-      const editable = !readOnly && canEdit(task);
+    function detail(status = 200, formError = '', collaborationErrors = {}) {
+      const archived = isArchived(task);
+      const workOpen = !archived && project.workOpen;
+      const editable = workOpen && canEdit(task);
       const url = taskUrl(task.id);
       const selectedLabels = task.labelIds.map((id) => ({ name: labels.get(id) })).filter((label) => label.name);
       const next = editable ? nextStates[task.status] : [];
       const selfActions = [];
-      if (!readOnly && !task.ownerId) selfActions.push({ url: url + '/claim', label: '나를 책임자로 지정' });
-      if (!readOnly && task.ownerId !== currentUser) selfActions.push(task.participantIds.includes(currentUser)
+      if (workOpen && !task.ownerId) selfActions.push({ url: url + '/claim', label: '나를 책임자로 지정' });
+      if (workOpen && task.ownerId !== currentUser) selfActions.push(task.participantIds.includes(currentUser)
         ? { url: url + '/participants/me/leave', label: '내 참여 해제' }
         : { url: url + '/participants/me/join', label: '나를 참여자로 추가' });
       return display('tasks/detail', {
-        ...base, listUrl: readOnly ? archivedUrl : listAction, breadcrumb: '작업 상세', pageTitle: task.title,
-        readOnly, task: mapTask(task), canEdit: editable, editUrl: url + '/edit',
+        ...base, ...collaboration.model(collaborationContext, collaborationErrors),
+        listUrl: archived ? archivedUrl : listAction, breadcrumb: '작업 상세', pageTitle: task.title,
+        readOnly: archived, task: mapTask(task), canEdit: editable, editUrl: url + '/edit',
         states: Object.entries(statuses).map(([code, label]) => ({
           code, label, selected: code === task.status, available: next.includes(code), readOnly: !next.includes(code),
           action: label + (code === 'TODO' || code === 'DONE' ? '로 이동' : '으로 이동'),
         })),
         statusUrl: url + '/status', selfActions, hasSelfActions: selfActions.length > 0,
-        labels: selectedLabels, noLabels: selectedLabels.length === 0, canArchive: !readOnly && canAssign(task), archiveUrl: url + '/archive',
+        labels: selectedLabels, noLabels: selectedLabels.length === 0, canArchive: workOpen && canAssign(task), archiveUrl: url + '/archive',
         formError,
       }, status);
     }
@@ -216,6 +249,20 @@ export function createTaskPreview({ tasks, people, memberships, display, finish,
       type: item?.type || 'FEATURE', priority: item?.priority || 'NORMAL', startDate: item?.start || '', dueDate: item?.due || '',
       ownerId: String(item?.ownerId || ''), participantIds: (item?.participantIds || []).map(String), labelIds: (item?.labelIds || []).map(String),
     });
+    const fieldLabels = {
+      title: '제목', description: '설명', moduleId: '모듈', type: '종류', priority: '우선순위', startDate: '시작일', dueDate: '마감일',
+      ownerId: '책임자', participantIds: '참여자', labelIds: '레이블',
+    };
+    function formatField(key, value) {
+      if (key === 'moduleId') return moduleName(value);
+      if (key === 'type') return types[value] || value || '미지정';
+      if (key === 'priority') return priorities[value] || value || '미지정';
+      if (key === 'ownerId') return memberName(value);
+      if (key === 'participantIds') return value.map(memberName).join(', ') || '미지정';
+      if (key === 'labelIds') return value.map((id) => labels.get(Number(id)) || '알 수 없는 레이블').join(', ') || '미지정';
+      return value || '미지정';
+    }
+    const changedFields = (before, after) => Object.keys(fieldLabels).filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
     function editor(status = 200, values = fieldsOf(task), errors = {}, creationRequestKey = randomUUID()) {
       const editing = Boolean(task);
       const canChooseModule = editing && project.manager;
@@ -226,22 +273,9 @@ export function createTaskPreview({ tasks, people, memberships, display, finish,
       const formAction = editing ? taskUrl(task.id) + '/edit' : listAction;
       const editorTitle = editing ? '작업 편집' : '작업 등록';
       const original = fieldsOf(task);
-      const descriptions = {
-        title: '제목', description: '설명', moduleId: '모듈', type: '종류', priority: '우선순위', startDate: '시작일', dueDate: '마감일',
-        ownerId: '책임자', participantIds: '참여자', labelIds: '레이블',
-      };
-      const format = (key, value) => {
-        if (key === 'moduleId') return moduleName(value);
-        if (key === 'type') return types[value] || value || '미지정';
-        if (key === 'priority') return priorities[value] || value || '미지정';
-        if (key === 'ownerId') return memberName(value);
-        if (key === 'participantIds') return value.map(memberName).join(', ') || '미지정';
-        if (key === 'labelIds') return value.map((id) => labels.get(Number(id)) || '알 수 없는 레이블').join(', ') || '미지정';
-        return value || '미지정';
-      };
       const hasConflict = status === 409;
-      const comparison = hasConflict ? Object.keys(descriptions).filter((key) => JSON.stringify(values[key]) !== JSON.stringify(original[key]))
-        .map((key) => ({ label: descriptions[key], latest: format(key,original[key]), mine: format(key,values[key]) })) : [];
+      const comparison = hasConflict ? changedFields(original, values)
+        .map((key) => ({ label: fieldLabels[key], latest: formatField(key, original[key]), mine: formatField(key, values[key]) })) : [];
       return display('tasks/editor', {
         ...base, ...errors, pageTitle: editorTitle, breadcrumb: editorTitle, editorTitle, values,
         modulesCurrent: !editing, tasksCurrent: editing,
@@ -265,22 +299,27 @@ export function createTaskPreview({ tasks, people, memberships, display, finish,
     }
     const creating = !taskId && !action;
     const editing = action === 'edit' && Boolean(task);
+    if (['comments', 'attachments', 'reminder'].includes(action.split('/')[0])) {
+      return task ? collaboration.route(request, query, action, collaborationContext, { detail, missing, forbidden, archivedConflict }) : missing();
+    }
     if (request.method === 'GET') {
       if (creating) return list();
       if (taskId === 'new' && !action) {
         if (project.archived) return archivedConflict();
         const moduleId = query.get('moduleId');
-        if (moduleId === null) return { status: 302, location: project.modulesUrl };
+        if (moduleId === null) return project.completed ? completedConflict() : { status: 302, location: project.modulesUrl };
         if (!/^\d+$/.test(moduleId)) return issue(400, '모듈 주소를 확인해 주세요', '모듈 목록에서 작업을 추가할 모듈을 선택해 주세요.');
         const module = moduleFor(moduleId);
         if (!module) return issue(404, '모듈을 찾을 수 없습니다', '프로젝트에서 접근 가능한 모듈을 다시 확인해 주세요.');
         if (module.archived) return issue(409, '보관된 모듈입니다', '활성 모듈의 상세 화면에서 작업을 추가해 주세요.');
+        if (project.completed) return completedConflict();
         return editor(200, { ...fieldsOf(), moduleId: String(module.id) });
       }
       if (!task || (action && !editing)) return missing();
       if (!action) return detail();
       if (!canEdit(task)) return forbidden();
       if (isArchived(task)) return archivedConflict();
+      if (project.completed) return completedConflict();
       if (query.get('sample') === 'conflict') {
         return editor(409, { ...fieldsOf(task), title: task.title + ' (내 수정)' }, { formError: '다른 변경이 먼저 저장됐습니다. 최신 내용과 비교한 뒤 저장해 주세요.' });
       }
@@ -291,11 +330,14 @@ export function createTaskPreview({ tasks, people, memberships, display, finish,
     if ((editing || action === 'status') && !canEdit(task)) return forbidden();
     if (action === 'archive' && !canAssign(task)) return forbidden();
     if (project.archived || (task && isArchived(task))) return archivedConflict();
+    if (project.completed) return completedConflict();
     let body = '';
     for await (const chunk of request) {
       body += chunk;
       if (body.length > 128000) return issue(422, '입력 내용을 확인해 주세요', '허용된 설명 길이를 초과했습니다.');
     }
+    if (projectState.archived || (task && isArchived(task))) return archivedConflict();
+    if (projectState.completed) return completedConflict();
     const form = new URLSearchParams(body);
     const version = form.get('version');
     if (!creating && !editing) {
@@ -307,20 +349,26 @@ export function createTaskPreview({ tasks, people, memberships, display, finish,
         if (!Object.hasOwn(statuses, status)) return detail(422, '올바른 작업 상태를 선택해 주세요.');
         if (status === task.status) return { status: 303, location: url };
         if (!nextStates[task.status].includes(status)) return detail(409, '현재 상태에서 선택한 상태로 이동할 수 없습니다.');
+        collaboration.record(task, '상태 변경 · ' + statuses[task.status] + ' → ' + statuses[status]);
         task.status = status;
       }
       if (action === 'claim') {
         if (task.ownerId) return detail(409, '이미 작업 책임자가 지정되어 있습니다.');
         task.ownerId = currentUser;
         task.participantIds = task.participantIds.filter((id) => id !== currentUser);
+        collaboration.record(task, '책임자 지정 · ' + memberName(currentUser));
       }
       if (action === 'participants/me/join' || action === 'participants/me/leave') {
         if (task.ownerId === currentUser) return detail(409, '작업 책임자는 참여자 목록에 함께 등록할 수 없습니다.');
         const join = action.endsWith('/join');
         if (task.participantIds.includes(currentUser) === join) return { status: 303, location: url };
         task.participantIds = join ? [...task.participantIds, currentUser] : task.participantIds.filter((id) => id !== currentUser);
+        collaboration.record(task, (join ? '참여자 추가 · ' : '참여자 해제 · ') + memberName(currentUser));
       }
-      if (action === 'archive') task.archived = true;
+      if (action === 'archive') {
+        task.archived = true;
+        collaboration.record(task, '작업 보관');
+      }
       task.version += 1;
       task.updated = newTimestamp();
       return finish(url, action === 'archive' ? '작업을 보관했습니다.' : '작업을 변경했습니다.');
@@ -375,11 +423,16 @@ export function createTaskPreview({ tasks, people, memberships, display, finish,
       labelIds: [...new Set(values.labelIds.map(Number))], updated: newTimestamp(),
     };
     if (editing) {
+      const next = fieldsOf(updates);
+      for (const key of changedFields(original, next)) {
+        collaboration.record(task, fieldLabels[key] + ' 변경', { before: formatField(key, original[key]), after: formatField(key, next[key]) });
+      }
       Object.assign(task, updates, { version: task.version + 1 });
       return finish(taskUrl(task.id), '작업 변경을 저장했습니다.');
     }
     const created = { ...updates, id: nextId++, projectId: project.id, status: 'TODO', version: 1 };
     tasks.push(created);
+    collaboration.record(created, '작업 등록');
     const location = taskUrl(created.id);
     creationKeys.set(creationKey, location);
     return finish(location, '작업을 등록했습니다.');

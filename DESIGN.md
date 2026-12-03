@@ -143,7 +143,7 @@ ADMIN 열은 확정된 범위다. 프로젝트 콘텐츠 접근은 해당 프로
 
 ### 4.4 댓글·파일·알림
 
-- 댓글은 작업별 최신순 또는 오래된순으로 조회하고 기본은 오래된순으로 대화 흐름을 보여준다.
+- 작업 상세 댓글은 최신 페이지부터 조회한다. 기본 페이지 크기는 5개이며 5·10·20개를 선택할 수 있다. 페이지 경계는 생성 시각과 ID 내림차순으로 정하고, 페이지 안에서는 오래된 댓글부터 표시한다. 삭제된 댓글은 조회와 건수에서 제외한다.
 - 활성 프로젝트 참여자는 본인 댓글을 수정하고 본인 댓글·첨부를 삭제할 수 있다. 프로젝트 매니저는 관리 프로젝트의 타인 댓글·첨부를 사유를 입력해 삭제할 수 있다. ADMIN에게도 동일한 프로젝트 역할 기준을 적용한다. 댓글은 숨김 처리하고 첨부는 다운로드를 차단한 뒤 저장소에서 삭제한다. 모든 삭제에 감사 기록을 남긴다. 본인 삭제에는 시스템 사유 코드를 기록한다.
 - 첨부 파일은 기본 최대 10MB, 허용 목록은 PDF, PNG, JPEG, TXT, CSV로 시작한다. 실행 파일과 HTML/SVG는 차단한다.
 - 원래 파일명은 화면 표시용으로만 저장하고 서버 저장명은 무작위 식별자로 만든다. 파일은 프로젝트 권한 확인 뒤 내려준다.
@@ -152,6 +152,8 @@ ADMIN 열은 확정된 범위다. 프로젝트 콘텐츠 접근은 해당 프로
 ### 4.5 보관과 전역 검색
 
 - 초기 버전에 프로젝트·모듈·작업 보관과 전역 작업 검색을 포함한다. 보관된 항목과 이력은 보존한다. 초기 화면에서 보관 해제는 제공하지 않는다.
+- 프로젝트 매니저는 프로젝트를 완료하거나 다시 열 수 있다. 완료 상태는 프로젝트 목록과 대시보드에서 조회할 수 있고, 개별 작업 상태는 보존한다. 완료 동안 모듈·작업 추가와 편집·상태 변경·배정을 차단한다. 기존 업무 조회와 댓글·첨부 협업은 제공하고, 완료 프로젝트의 작업은 내 미완료 작업과 마감 알림에서 제외한다. 다시 열면 일반 업무 권한이 적용된다. 완료와 보관은 프로젝트 잠금 안에서 검사한다.
+- 모듈 상세와 목록은 미보관 작업이 한 건 이상 있고 모두 완료됐을 때 ‘작업 완료’를 표시한다. 표시는 작업 집계와 함께 갱신한다.
 - 프로젝트·모듈 보관은 해당 프로젝트 매니저가 담당한다. 작업 보관은 프로젝트 매니저와 해당 작업의 모듈 책임자에게 허용한다. 보관 변경은 프로젝트 잠금 안에서 권한·상태·선행 조건을 재확인하고, 작업 보관은 작업 버전과 변경 이력도 함께 갱신한다.
 - 프로젝트를 보관하면 하위 모듈·작업 상태를 일괄 변경하지 않고 프로젝트 업무를 읽기 전용으로 전환한다. 신규 참여 신청·초대와 진행 중인 신청 승인·초대 수락을 차단한다. 관리자 후임 지정·회수, 참여자 해제, 계정 상태 변경과 이에 필요한 업무 인계에는 기존 보호 규칙을 적용한다. 기존 작업·이력은 보존한다.
 - 모듈은 보관되지 않은 작업이 남아 있으면 해당 작업을 다른 모듈로 이동하거나 작업 자체를 보관한 뒤 보관한다. 새 작업 또는 모듈 이동의 대상으로 보관된 모듈을 지정할 수 없다. 보관된 작업에서는 편집·상태 변경·배정과 새 댓글·첨부를 차단한다. 활성 프로젝트 안의 보관된 작업에서 댓글·첨부를 삭제할 때는 기존 권한과 감사 규칙을 적용한다. 프로젝트가 보관된 상태에서는 댓글·첨부 삭제도 읽기 전용 정책을 적용한다. 기존 데이터 조회 권한은 유지한다.
@@ -416,7 +418,7 @@ erDiagram
 
 - 프로젝트 매니저도 `ProjectMembership`의 한 역할이므로 한 프로젝트에 여러 명 지정할 수 있다. 프로젝트마다 활성 매니저가 한 명 이상 있어야 한다.
 - 한 프로젝트의 `joinPolicy`는 생성 시 초대만 허용(`INVITE_ONLY`)하거나 참여 신청과 초대를 모두 허용(`APPLICATION_AND_INVITE`)하는 방식 중 선택한다. 이후 프로젝트 매니저가 변경할 수 있고, 신청을 닫아도 이미 접수된 대기 신청은 유지해 처리한다.
-- 참여 신청은 승인 전 멤버십을 만들지 않는다. 승인 전 신청 상태는 `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`로 관리한다. 거절 이력을 보존하고 재신청하면 새 신청 행을 만든다. 동일 사용자·프로젝트의 `PENDING` 신청은 하나만 허용한다.
+- 참여 신청은 승인 전 멤버십을 만들지 않는다. 승인 전 신청 상태는 `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`로 관리한다. 신청자는 자신의 대기 신청을 취소할 수 있다. 취소는 승인과 같은 잠금 순서로 상태를 다시 확인한다. 거절·취소 이력을 보존하고 재신청하면 새 신청 행을 만든다. 동일 사용자·프로젝트의 `PENDING` 신청은 하나만 허용한다.
 - 프로젝트에서 신청과 초대가 모두 허용되더라도 동일 사용자의 프로젝트 멤버십은 한 번만 만든다. 초대 수락으로 멤버십이 먼저 생성되면 대기 신청은 `CANCELLED` 처리하고, 신청 승인으로 멤버십이 먼저 생성되면 미사용 초대는 폐기한다.
 - 초대 수락은 토큰 해시, 초대 이메일, 만료·취소·사용 여부를 검증한 뒤 멤버십을 만든다. 초대 토큰은 한 번만 사용할 수 있다. 초대 복귀 문맥을 서버 세션에 저장하며 접근 로그와 오류 응답은 경로 템플릿을 사용해 토큰 원문을 노출하지 않는다.
 - 모듈과 작업은 각각 프로젝트를 참조한다. 작업의 모듈이 지정되면 그 모듈은 반드시 같은 프로젝트 소속이어야 한다.
@@ -441,7 +443,7 @@ erDiagram
 |---|---|---|
 | `users` | `id BIGINT PK`; `email VARCHAR(254)`; `password_hash VARCHAR(255)`; `display_name VARCHAR(80) NN`; `global_role VARCHAR(16) NN`; `account_status VARCHAR(16) NN DEFAULT 'ACTIVE'`; `session_version BIGINT NN DEFAULT 0`; `deleted_at TIMESTAMPTZ`; `deleted_by BIGINT FK`; `created_at`, `updated_at TIMESTAMPTZ NN` | `global_role IN ('USER','ADMIN')`; `account_status IN ('ACTIVE','INACTIVE','DELETED')`; ACTIVE/INACTIVE는 이메일·비밀번호 해시 필수 및 `deleted_at IS NULL`; DELETED는 둘 다 NULL·`deleted_at` 필수·화면 이름은 `탈퇴한 사용자`; NULL이 아닌 정규화 이메일 유니크 |
 | `global_role_histories` | `id`; `actor_id BIGINT FK`; `target_user_id BIGINT FK NN`; `previous_role VARCHAR(16)`; `new_role VARCHAR(16) NN`; `action VARCHAR(16) NN`; `created_at TIMESTAMPTZ NN` | 계정 참조는 보존, 이력은 추가 전용. `BOOTSTRAP`은 행위자·기존 역할 없이 ADMIN 생성, `GRANT`는 USER→ADMIN, `REVOKE`는 ADMIN→USER. 후속 변경은 행위자와 기존 역할 필수 |
-| `projects` | `id`; `name VARCHAR(100) NN`; `description TEXT`; `status VARCHAR(16) NN`; `join_policy VARCHAR(32) NN`; `start_date DATE`; `due_date DATE`; `created_by BIGINT FK NN`; `created_at`, `updated_at TIMESTAMPTZ NN`; `archived_at TIMESTAMPTZ` | `status IN ('ACTIVE','ARCHIVED')`; `join_policy IN ('INVITE_ONLY','APPLICATION_AND_INVITE')`; 시작일≤마감일 |
+| `projects` | `id`; `name VARCHAR(100) NN`; `description TEXT`; `status VARCHAR(16) NN`; `join_policy VARCHAR(32) NN`; `start_date DATE`; `due_date DATE`; `created_by BIGINT FK NN`; `created_at`, `updated_at TIMESTAMPTZ NN`; `archived_at TIMESTAMPTZ` | `status IN ('ACTIVE','COMPLETED','ARCHIVED')`; `join_policy IN ('INVITE_ONLY','APPLICATION_AND_INVITE')`; 시작일≤마감일 |
 | `project_memberships` | `id`; `project_id BIGINT FK NN`; `user_id BIGINT FK NN`; `project_role VARCHAR(24) NN`; `status VARCHAR(16) NN`; `joined_at TIMESTAMPTZ NN`; `ended_at TIMESTAMPTZ` | `UNIQUE(project_id,user_id)`; 역할 `PARTICIPANT/PROJECT_MANAGER`; 상태 `ACTIVE/INACTIVE`; 활성은 `ended_at IS NULL`, 비활성은 값 존재 |
 | `project_join_requests` | `id`; `project_id`, `user_id BIGINT FK NN`; `status VARCHAR(16) NN`; `requested_at TIMESTAMPTZ NN`; `reviewed_by BIGINT FK`; `reviewed_at TIMESTAMPTZ`; `closed_reason TEXT` | 상태 `PENDING/APPROVED/REJECTED/CANCELLED`; 대기 중에는 검토자·검토 시각이 NULL, 승인·거절에는 둘 다 필수. 자동 취소는 검토자 NULL과 종료 시각을 허용; 프로젝트·사용자별 대기 행 부분 유니크 |
 | `project_membership_histories` | `id`; `membership_id BIGINT FK NN`; `actor_id BIGINT FK`; `action VARCHAR(32) NN`; `old_role`, `new_role VARCHAR(24)`; `details JSONB`; `created_at TIMESTAMPTZ NN` | 액션 코드 제한; 추가 전용. 시스템 처리 이벤트는 `actor_id` NULL 허용 |

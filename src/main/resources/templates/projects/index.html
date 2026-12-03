@@ -7,35 +7,45 @@
   <header data-preview-slot="toolbar"></header>
   <main id="main" tabindex="-1" class="content project-content">
     <header class="entity-heading">
-      <div class="page-heading"><h1>프로젝트</h1><p class="muted">참여 중인 프로젝트와 내 역할을 확인합니다.</p></div>
-      <a class="entity-button primary" data-if="canRequestFromList" href="/project-join-requests/new">참여 신청</a>
+      <div class="page-heading"><h1>프로젝트</h1></div>
+      <div class="entity-actions"><a class="entity-button" href="/project-join-requests">내 신청 내역</a>
+      <a class="entity-button primary" data-if="canRequestFromList" href="/project-join-requests/new">참여 신청</a></div>
     </header>
     <nav class="entity-tabs" aria-label="프로젝트 보관 상태">
-      <a href="/projects" data-href="listUrl" data-current="activeView">진행 중</a>
+      <a href="/projects" data-href="listUrl" data-current="activeView">내 프로젝트</a>
       <a href="/projects?archived=true" data-href="archivedUrl" data-current="archived">보관됨</a>
     </nav>
-    <ul class="entity-grid catalog-grid" data-if="hasProjects">
-      <li class="panel entity-card catalog-card" data-each="projects">
+    <section class="project-group" data-each="groups">
+      <header class="project-group-heading"><h2 data-text="row.title">진행 중</h2><span class="muted" data-text="row.count">3개</span></header>
+      <ul class="entity-grid catalog-grid">
+      <li class="panel entity-card catalog-card" data-each="row.items">
         <div class="project-card-heading">
           <div class="entity-topline">
-            <span class="entity-code" data-text="row.code">DF-001</span>
-            <span class="entity-badge project-state" data-accent="row.highlightStatus" data-text="row.statusLabel">진행 중</span>
+            <h3 data-text="row.name">플랫폼 개편</h3>
+            <span class="state-label" data-palette="row.statusTone" data-text="row.statusLabel">진행 중</span>
           </div>
-          <h2 data-text="row.name">플랫폼 개편</h2>
+
           <p class="muted" data-text="row.description">인증, 세션과 작업 관리 흐름을 개선합니다.</p>
         </div>
+        <div class="project-card-progress" data-palette="row.statusTone">
+          <strong data-text="row.progressLabel">작업 2/5건 완료</strong>
+          <progress class="color-progress" data-if="row.hasProgress" data-value="row.done" data-max="row.taskCount" data-label="row.progressLabel" value="2" max="5"></progress>
+        </div>
+          <p class="entity-meta">
+            <span class="entity-code" data-text="row.code">DF-001</span>
+            <span class="entity-badge project-role" data-accent="row.highlightRole" data-text="row.roleLabel">프로젝트 매니저</span>
+          </p>
         <dl class="project-card-facts">
           <div data-variant="PARTICIPANT"><dt>참여자</dt><dd data-text="row.membersLabel">4명</dd></div>
           <div data-variant="TOTAL"><dt>미완료 작업</dt><dd data-text="row.openLabel">3건</dd></div>
           <div class="project-card-period"><dt>기간</dt><dd data-text="row.periodLabel">2026.11.02 – 2026.12.18</dd></div>
         </dl>
         <div class="catalog-card-footer project-card-footer">
-          <span class="entity-badge project-role"
-                data-accent="row.highlightRole" data-text="row.roleLabel">프로젝트 매니저</span>
           <a href="/projects/1" data-href="row.url" data-label="row.linkLabel">대시보드 보기 <span aria-hidden="true">→</span></a>
         </div>
       </li>
-    </ul>
+      </ul>
+    </section>
     <section class="panel empty" data-if="noProjects">
       <h2 data-text="emptyTitle">참여 중인 프로젝트가 없습니다</h2>
       <p data-if="activeView">공개 프로젝트에 참여 신청하거나, 받은 초대 메일의 링크를 열어 참여할 수 있습니다.</p>

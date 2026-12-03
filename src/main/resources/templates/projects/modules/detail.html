@@ -13,7 +13,7 @@
     </nav>
     <header class="entity-heading">
       <div class="page-heading">
-        <div class="entity-title"><h1 data-text="module.name">계정</h1><span class="entity-badge" data-if="effectiveArchived">보관됨</span></div>
+        <div class="entity-title"><h1 data-text="module.name">계정</h1><span class="entity-badge" data-if="effectiveArchived">보관됨</span><span class="state-label" data-variant="DONE" data-if="module.allTasksDone">작업 완료</span></div>
         <p class="muted" data-text="module.description">인증, 세션, 계정 접근 흐름</p>
         <p class="entity-meta"><span class="entity-badge badge-accent" data-text="module.leadLabel">책임자 최승호</span></p>
       </div>
@@ -21,19 +21,19 @@
     </header>
     <p class="notice project-notice" role="status" data-if="successMessage" data-text="successMessage">저장했습니다.</p>
     <p class="notice error project-notice" role="alert" data-if="formError" data-text="formError">입력 내용을 확인해 주세요.</p>
+    <ul class="module-statuses" aria-label="작업 상태별 목록">
+      <li data-each="statusRows">
+        <a href="/projects/1/tasks?moduleId=11&amp;status=TODO" data-href="row.url" data-palette="row.code">
+          <span data-text="row.label">할 일</span><strong data-text="row.count">1</strong>
+        </a>
+      </li>
+    </ul>
     <section class="panel module-workspace" aria-labelledby="module-work-heading">
       <section class="module-queue">
         <header class="module-section-heading">
-          <h2 id="module-work-heading" data-text="taskSection">미완료 작업</h2>
-          <a class="entity-button" href="/projects/1/tasks?moduleId=11" data-href="module.tasksUrl">전체 작업 보기</a>
+          <div class="entity-title"><h2 id="module-work-heading" data-text="taskSection">미완료 작업</h2><span class="muted module-queue-count" data-text="queueCount">2건</span></div>
+          <a class="entity-button" href="/projects/1/tasks?moduleId=11" data-href="module.tasksUrl">이 모듈의 작업 보기</a>
         </header>
-        <ul class="module-statuses" aria-label="모듈 작업 상태">
-          <li data-each="statusRows">
-            <a href="/projects/1/tasks?moduleId=11&amp;status=TODO" data-href="row.url" data-palette="row.code">
-              <span data-text="row.label">할 일</span><strong data-text="row.count">1</strong>
-            </a>
-          </li>
-        </ul>
         <ul class="dashboard-rows" data-if="hasModuleTasks">
           <li data-each="moduleTasks">
             <a class="entity-row" href="/projects/1/tasks/11" data-href="row.url">
@@ -54,11 +54,11 @@
                 <option value="">미지정</option>
                 <option data-each="leadOptions" data-value="row.id" data-selected="row.selected" data-text="row.name">최승호</option>
               </select>
-              <button type="submit">책임자 저장</button>
+              <button class="entity-button" type="submit">책임자 저장</button>
+              <a class="entity-button" href="/projects/1/modules/11/edit" data-href="module.editUrl">모듈 편집</a>
             </div>
             <p class="field-error" id="lead-error" data-if="leadError" data-text="leadError">같은 프로젝트의 활성 참여자를 선택해 주세요.</p>
           </form>
-          <a class="entity-button" href="/projects/1/modules/11/edit" data-href="module.editUrl">모듈 편집</a>
           <details class="archive-disclosure" data-open="archiveNeedsAttention">
             <summary>모듈 보관</summary>
             <p>보관한 모듈과 작업 이력은 보관 목록에서 확인할 수 있습니다.</p>

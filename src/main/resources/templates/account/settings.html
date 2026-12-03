@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko"><head><title>내 계정 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content project-content personal-page">
+    <header class="page-heading"><h1>내 계정</h1></header>
+    <section class="panel personal-panel"><header><h2>계정 정보</h2></header><dl class="profile-fields"><div><dt>이름</dt><dd data-text="name"></dd></div><div><dt>로그인 이메일</dt><dd data-text="email"></dd></div></dl></section>
+<section class="panel personal-panel"><header><h2 data-text="heading">참여 프로젝트</h2></header>
+    <div class="account-projects">
+      <a class="account-project" data-each="joined" data-href="row.url">
+        <div><div class="enroll-name"><h3 data-text="row.name"></h3><span class="entity-code" data-text="row.code"></span></div>
+          <p class="account-project-meta"><span data-text="row.role"></span><span data-text="row.state"></span></p></div>
+        <span class="account-workload"><small>담당 미완료</small><strong data-text="row.assigned"></strong></span>
+      </a>
+    </div>
+    <p class="personal-empty" data-if="empty">참여 중인 프로젝트가 없습니다. <a href="/project-join-requests/new">참여 신청</a></p></section>
+    <section class="panel personal-panel"><header><h2>계정 삭제</h2></header><div class="personal-row"><p>삭제하기 전에 권한과 담당 업무의 인계 여부를 확인합니다.</p><a class="entity-button" href="/account/deletion">삭제 조건 확인</a></div></section>
+  </main>
+  <script data-preview-slot="script"></script>
+</body></html>

@@ -18,12 +18,15 @@
     </dl>
     <p class="notice" role="status"></p>
     <div class="panel work-panel">
+      <form class="my-task-find" action="/my/tasks" method="get" data-task-live-search><label for="task-query">작업 제목 검색</label><input id="task-query" name="q" type="search" placeholder="작업 제목 입력"></form>
+      <p class="sr-only" role="status" data-task-search-status></p>
       <div class="work-controls">
         <nav class="role-nav" aria-label="작업 내 역할">
           <a>모두</a>
         </nav>
         <div class="view-controls">
-          <nav class="segments" aria-label="보기 방식">
+          <select class="quick-sort" aria-label="작업 정렬 기준과 방향" hidden></select>
+            <nav class="segments" aria-label="보기 방식">
             <a href="/my/tasks?view=list">목록</a>
             <a href="/my/tasks?view=calendar">캘린더</a>
           </nav>
@@ -37,7 +40,7 @@
       </ul>
       <form id="work-filters" class="filters" data-filter-view="list" method="get" action="/my/tasks" aria-label="작업 필터">
         <input type="hidden" name="view" value="list">
-        <input type="hidden" name="month">
+        <input type="hidden" name="month"><input type="hidden" name="q">
         <input type="hidden" name="sort">
         <input type="hidden" name="direction">
         <input type="hidden" name="size">
@@ -76,6 +79,7 @@
         </div>
         <div class="filter-actions"><a href="/my/tasks">초기화</a><button class="primary" type="submit">적용</button></div>
       </form>
+      <div data-task-search-results>
       <section class="empty" data-state="empty">
         <h2>아직 배정된 작업이 없습니다</h2>
         <p>프로젝트에 참여하거나 프로젝트 작업 목록에서 나를 지정할 수 있습니다.</p>
@@ -112,12 +116,12 @@
           <tbody role="rowgroup">
             <tr class="work-row" data-repeat="task" role="row">
               <td class="task-identity" role="cell">
-                <a class="task-link">작업 제목</a>
+                <div class="task-title-line"><a class="task-link">작업 제목</a><small class="mobile-overdue">지연</small></div>
                 <span class="task-location"><span data-task="projectName">프로젝트</span><span aria-hidden="true">/</span><span data-task="moduleName">모듈</span></span>
               </td>
-              <td role="cell"><span class="card-label" aria-hidden="true">상태</span><span class="status-pill" data-task="statusLabel">상태</span></td>
-              <td role="cell"><span class="card-label" aria-hidden="true">우선순위</span><span class="priority" data-task="priorityLabel">우선순위</span></td>
-              <td role="cell"><span class="card-label" aria-hidden="true">내 역할</span><span class="role-pill" data-task="roleLabel">내 역할</span></td>
+              <td class="task-cell-status" role="cell"><span class="card-label" aria-hidden="true">상태</span><span class="status-pill" data-task="statusLabel">상태</span></td>
+              <td class="task-cell-priority" role="cell"><span class="card-label" aria-hidden="true">우선순위</span><span class="priority" data-task="priorityLabel">우선순위</span></td>
+              <td class="task-cell-role" role="cell"><span class="card-label" aria-hidden="true">내 역할</span><span class="role-pill" data-task="roleLabel">내 역할</span></td>
               <td class="task-date" role="cell"><span class="card-label" aria-hidden="true">마감일</span><span data-task="dueLabel">마감일</span><small class="late">지연</small></td>
               <td class="task-updated" role="cell"><span class="card-label" aria-hidden="true">최근 수정</span><span data-task="updatedLabel">최근 수정</span></td>
             </tr>
@@ -161,6 +165,7 @@
           <ul><li><a>CORE · 작업 제목</a></li></ul>
         </section>
       </section>
+      </div>
     </div>
   </main>
   <script data-preview-slot="script"></script>

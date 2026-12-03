@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { createProjectPreview, modules, projects } from './preview-projects.mjs';
+import { createAccountPreview } from './preview-account.mjs';
+import { draftMarkup, createProjectPreview, isDueSoon, isOverdue, modules, projects } from './preview-projects.mjs';
 
 const resources = new URL('../src/main/resources/', import.meta.url);
 const read = (path) => readFile(new URL(path, resources), 'utf8');
@@ -30,6 +31,7 @@ function shell(template, includeProjectNavigation = false) {
       sidebar.replace(/<section class="sidebar-project"[^>]*>[\s\S]*?<\/section>/, ''))
     .replace(/<header data-preview-slot="toolbar"><\/header>/, fragment('header', 'toolbar'))
     .replace(/<script data-preview-slot="script"><\/script>/, fragment('script', 'script'))
+    .replace('</head>', '<meta name="devflow-preview-navigation" content="enabled"></head>')
     .replace('</body>', '<div class="preview-label">로컬 화면 미리보기</div></body>');
 }
 
@@ -47,7 +49,7 @@ const projectFor = (task) => projects.find((project) => project.id === task.proj
 const taskLink = (task) => '<a href="' + taskUrl(task) + '">' + escapeHtml(projectFor(task).code + ' · ' + task.title) + '</a>';
 const pad = (value) => String(value).padStart(2, '0');
 const monthKey = (date) => date.getUTCFullYear() + '-' + pad(date.getUTCMonth() + 1);
-const filterNames = ['projectId', 'status', 'priority', 'role', 'dueFrom', 'dueTo'];
+const filterNames = ['q', 'projectId', 'status', 'priority', 'role', 'dueFrom', 'dueTo'];
 const sortColumns = {
   title: { label: '작업 제목', first: 'asc', compare: (a, b) => a.title.localeCompare(b.title, 'ko') },
   status: { label: '상태', first: 'asc', values: ['TODO', 'IN_PROGRESS', 'IN_REVIEW', 'DONE'] },
@@ -58,13 +60,14 @@ const sortColumns = {
 };
 const directionLabel = { asc: '오름차순', desc: '내림차순' };
 
-function renderWork(query) {
-  const activeProjects = projects.filter((project) => !project.archived);
+function renderWork(query, viewer) {
+  const activeProjects = projects.filter((project) => !project.archived && !project.completed && participation.belongs(project,viewer));
+  const activeProjectIds = new Set(activeProjects.map((project) => project.id));
   const activeTasks = previewTasks.filter((task) =>
-    !task.archived && task.status !== 'DONE' && !projectFor(task).archived &&
+    !task.archived && task.status !== 'DONE' && activeProjectIds.has(task.projectId) &&
     !modules.find((module) => module.id === task.moduleId)?.archived &&
-    (task.ownerId === 1 || task.participantIds.includes(1)))
-    .map((task) => ({ ...task, role: task.ownerId === 1 ? 'OWNER' : 'PARTICIPANT' }));
+    (task.ownerId === viewer || task.participantIds.includes(viewer)))
+    .map((task) => ({ ...task, role: task.ownerId === viewer ? 'OWNER' : 'PARTICIPANT' }));
   const view = query.get('view') === 'calendar' ? 'calendar' : 'list';
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(query.get('month')) ? query.get('month') : '2026-12';
   const filters = filterNames.map((name) => [name, query.get(name) || '']);
@@ -79,15 +82,15 @@ function renderWork(query) {
   ].filter(Boolean);
   const summaryTasks = query.get('sample') === 'empty' ? [] :
     activeTasks.filter((task) => !projectId || String(task.projectId) === projectId);
-  // The preview fixtures use December 1 as their reference date.
   const counts = {
     total: summaryTasks.length,
     owner: summaryTasks.filter((task) => task.role === 'OWNER').length,
     participant: summaryTasks.filter((task) => task.role === 'PARTICIPANT').length,
-    dueSoon: summaryTasks.filter((task) => task.due >= '2026-12-01' && task.due <= '2026-12-08').length,
+    dueSoon: summaryTasks.filter(isDueSoon).length,
   };
   const matches = activeTasks.filter((task) => filters.every(([name, value]) => {
     if (!value) return true;
+    if (name === 'q') return task.title.toLowerCase().includes(value.trim().toLowerCase());
     if (name === 'dueFrom') return task.due && task.due >= value;
     if (name === 'dueTo') return task.due && task.due <= value;
     return String(task[name]) === value;
@@ -100,10 +103,13 @@ function renderWork(query) {
     return (direction === 'desc' ? -order : order) || dueOrder ||
       second.updated.localeCompare(first.updated) || second.id - first.id;
   });
+  const pageCount = Math.max(1, Math.ceil(matches.length / size));
+  const requestedPage = query.get('page');
+  const page = /^\d+$/.test(requestedPage) ? Math.min(pageCount, Math.max(1, Number(requestedPage))) : 1;
   const sample = query.get('sample');
   const unread = sample === 'unread';
   const state = ['empty', 'loading', 'forbidden', 'error'].includes(sample)
-    ? sample : matches.length ? view : 'no-results';
+    ? sample : matches.length ? view : !projects.some(project => participation.belongs(project, viewer)) ? 'empty' : 'no-results';
   function url(changes = {}) {
     const params = new URLSearchParams(Object.entries({ ...Object.fromEntries(filters), view, month, sort, direction, size, ...changes }).filter(([, value]) => value));
     if (params.get('view') !== 'calendar') params.delete('month');
@@ -112,6 +118,7 @@ function renderWork(query) {
   }
 
   let html = shell(work)
+    .replace('id="task-query"', () => 'value="'+escapeHtml(query.get('q') || '')+'" id="task-query"')
     .replace('data-filter-view="list"', 'data-filter-view="' + view + '"')
     .replace(/<span class="sr-only unread-count">[^<]+<\/span>/, (label) => unread ? label : '')
     .replace('class="toolbar-notifications"', 'class="toolbar-notifications' + (unread ? ' has-unread' : '') + '"')
@@ -125,9 +132,9 @@ function renderWork(query) {
     .replace(/<p class="notice" role="status"><\/p>/, '')
     .replace(/<section\b[^>]*data-state="([^"]+)"[^>]*>[\s\S]*?\n      <\/section>/g, (section, name) => name === state ? section : '')
     .replace(/<a>모두<\/a>/, [['', '모두'], ['OWNER', '책임자'], ['PARTICIPANT', '참여 중']]
-      .map(([role, label]) => '<a href="' + url({ role }) + '"' + (role === (query.get('role') || '') ? ' aria-current="true"' : '') + '>' + label + '</a>').join(''))
+      .map(([role, label]) => '<a data-search-link="role-' + (role || 'all') + '" href="' + url({ role }) + '"' + (role === (query.get('role') || '') ? ' aria-current="true"' : '') + '>' + label + '</a>').join(''))
     .replace(/href="\/my\/tasks\?view=(list|calendar)"/g, (_, target) =>
-      'href="' + url({ view: target }) + '"' + (target === view ? ' aria-current="true"' : ''))
+      'data-search-link="view-' + target + '" href="' + url({ view: target }) + '"' + (target === view ? ' aria-current="true"' : ''))
     .replace(/<select name="([^"]+)">([\s\S]*?)<\/select>/g, (select, name, options) => {
       const selected = ({ sort, direction, size: String(size) })[name] ?? query.get(name) ?? '';
       return select.replace(options, options.replace(/<option value="([^"]*)">/g, (option, value) =>
@@ -137,16 +144,16 @@ function renderWork(query) {
     .replace('<input type="hidden" name="month">', view === 'calendar' ? '<input type="hidden" name="month" value="' + month + '">' : '')
     .replace(/<input type="hidden" name="(sort|direction|size)">/g, (_, name) =>
       view === 'calendar' ? '<input type="hidden" name="' + name + '" value="' + ({ sort, direction, size })[name] + '">' : '')
-    .replace(/<input type="hidden" name="(projectId|role)">/g, (_, name) =>
+    .replace(/<input type="hidden" name="(projectId|role|q)">/g, (_, name) =>
       '<input type="hidden" name="' + name + '" value="' + escapeHtml(query.get(name) || '') + '">')
     .replace(/<div class="list-options">[\s\S]*?<\/div>/, (options) => view === 'list' ? options : '')
     .replace(/href="\/my\/tasks">(초기화|필터 초기화)</g, (_, label) =>
-      'href="' + url({ projectId: '', status: '', priority: '', role: '', dueFrom: '', dueTo: '', sort: '', direction: '', size: '' }) + '">' + label + '<')
+      'href="' + url({ q: '', projectId: '', status: '', priority: '', role: '', dueFrom: '', dueTo: '', sort: '', direction: '', size: '' }) + '">' + label + '<')
     .replace(/name="(dueFrom|dueTo)">/g, (_, name) => 'name="' + name + '" value="' + escapeHtml(query.get(name) || '') + '">')
     .replace('<li><a href="/my/tasks">모든 프로젝트</a></li>', '<li><a href="' + url({ projectId: '' }) + '">모든 프로젝트</a></li>')
     .replace(/<li><a href="\/my\/tasks\?projectId=1">.*?<\/li>/,
       activeProjects.map((project) => '<li><a href="' + url({ projectId: project.id }) + '">' +
-        escapeHtml(project.code + ' · ' + project.name + ' · ' + project.role) + '</a></li>').join(''))
+        escapeHtml(project.code + ' · ' + project.name + ' · ' + (participation.manages(project, viewer) ? '매니저' : '참여자')) + '</a></li>').join(''))
     .replace(/data-current-project>모든 프로젝트</, () => 'data-current-project>' +
       escapeHtml(activeProjects.find((project) => String(project.id) === projectId)?.name || '모든 프로젝트') + '<');
 
@@ -162,13 +169,18 @@ function renderWork(query) {
         .replace(/<a class="column-sort"\s*>/, '<a class="column-sort" href="' + url({ sort: key, direction: next }) + '">')
         .replace('>↕</span>', '>' + arrow + '</span>')
         .replace(' 오름차순 정렬</span>', ' ' + directionLabel[next] + ' 정렬</span>');
-    }).replace(/<tr class="work-row" data-repeat="task"[\s\S]*?<\/tr>/, (row) => matches.slice(0, size).map((task) => {
+    }).replace(/<tr class="work-row" data-repeat="task"[\s\S]*?<\/tr>/, (row) => matches.slice((page - 1) * size, page * size).map((task) => {
       const values = { projectName: projectFor(task).name, moduleName: modules.find((module) => module.id === task.moduleId)?.name || '공통', statusLabel: labels[task.status],
         priorityLabel: labels[task.priority], roleLabel: labels[task.role], dueLabel: task.due || '미지정', updatedLabel: task.updated };
       return row.replace('<a class="task-link">작업 제목</a>', '<a class="task-link" href="' + taskUrl(task) + '">' + escapeHtml(task.title) + '</a>')
         .replace(/data-task="(\w+)">[^<]+/g, (_, key) => 'data-task="' + key + '" data-tone="' + escapeHtml(values[key]) + '">' + escapeHtml(values[key]))
-        .replace('<small class="late">지연</small>', '');
-    }).join('\n')).replace(/<nav class="pagination"[\s\S]*?<\/nav>/, '')
+        .replace('<small class="mobile-overdue">지연</small>', (label) => isOverdue(task) ? label : '')
+        .replace('<small class="late">지연</small>', (label) => isOverdue(task) ? label : '');
+    }).join('\n')).replace(/(<nav class="pagination"[^>]*>)[\s\S]*?(<\/nav>)/, (_, open, close) => {
+      const previous = page > 1 ? '<a href="' + url({ page: page - 1 }) + '">이전</a>' : '';
+      const next = page < pageCount ? '<a href="' + url({ page: page + 1 }) + '">다음</a>' : '';
+      return open + previous + '<span>' + page + ' / ' + pageCount + '</span>' + next + close;
+    })
       .replace('<strong>0건</strong><span>마감일 · 오름차순</span><span>20개씩</span>',
         '<strong>' + matches.length + '건</strong><span>' + sortColumns[sort].label + ' · ' + directionLabel[direction] + '</span><span>' + size + '개씩</span>');
   }
@@ -213,43 +225,41 @@ function renderWork(query) {
   return html;
 }
 
-function renderAccount(template, query) {
-  const sample = query.get('sample');
-  const signupError = sample === 'error' && template === signup;
-  let html = shell(template)
-    .replace(/<p class="notice" data-sample="success"[^>]*>.*?<\/p>/, (line) => sample === 'success' && template === login ? line : '')
-    .replace(/<div class="notice error"[\s\S]*?<\/div>/, (line) => sample === 'error' ? line : '')
-    .replace(/<ul>\s*<li><a>입력 항목으로 이동<\/a><\/li>\s*<\/ul>/,
-      signupError ? '<ul><li><a href="#displayName">표시 이름 입력을 확인해 주세요.</a></li></ul>' : '')
-    .replace(/<p class="field-error" data-sample="field" id="([^"]+)"[^>]*>.*?<\/p>/g,
-      (line, id) => signupError && id === 'displayName-error' ? line : '');
-  if (signupError) html = html.replace('name="displayName"', 'name="displayName" aria-invalid="true" aria-describedby="displayName-error"')
-    .replace('name="email"', 'name="email" value="demo@example.test"');
-  return html.replace(/(<input id="[^"]+") name="[^"]+"/g, '$1')
-    .replace('</noscript>', '</noscript><a class="invite-demo" href="/invitations/demo">예시 초대 열기</a>');
-}
-
 const previewCss = css + '\n.preview-label { position: fixed; bottom: 6px; right: 6px; background: white; color: #596880; border: 1px solid #e2e8f2; border-radius: 4px; padding: 2px 5px; font-size: 10px; pointer-events: none; }\n';
-const previewRedirects = new Map([['/signup', '/login?sample=success'], ['/login', '/my/tasks'], ['/logout', '/login']]);
-const { projectRoute, previewTasks } = await createProjectPreview({ read, shell, escapeHtml, myTasks: tasks });
+const { projectRoute, previewTasks, participation, inbox, unreadCount } = await createProjectPreview({ read, shell, escapeHtml, myTasks: tasks });
+const { accountRoute, accountFor, auth } = createAccountPreview({ login, signup, invitationTemplate: await read('templates/account/invitation.html'), deletedTemplate: await read('templates/account/deleted.html'), shell, escapeHtml, participation });
+function personalize(html, account) {
+  const count = unreadCount(participation.person(account));
+  const latest = inbox(participation.person(account)).slice(0,3);
+  const dropdown = draftMarkup(fragment('details','inbox'), {latest, empty:!latest.length, countLabel:'읽지 않은 알림 '+count+'개'}, escapeHtml);
+  html = html.replace(/<a class="toolbar-notifications[^"]*" href="\/notifications">[\s\S]*?<\/a>/, () => count ? dropdown.replace('class="toolbar-notifications"', 'class="toolbar-notifications has-unread"') : dropdown);
+  if (!account?.name) return html;
+  return html.replace('<span>최승호</span>', () => '<span>' + escapeHtml(account.name) + '</span>')
+    .replaceAll('aria-hidden="true">최</span>', () => 'aria-hidden="true">' + escapeHtml(Array.from(account.name)[0]) + '</span>');
+}
 const server = createServer(async (request, response) => {
-  const url = new URL(request.url, 'http://127.0.0.1');
-  function send(status, type, content) {
-    response.writeHead(status, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
+  const url = new URL(request.url, 'http://127.0.0.1:' + port);
+  function send(status, type, content, headers = {}) {
+    response.writeHead(status, { ...headers, 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' });
     response.end(content);
   }
-  if (request.method === 'POST' && previewRedirects.has(url.pathname)) {
-    request.resume();
-    response.writeHead(303, { Location: previewRedirects.get(url.pathname), 'Cache-Control': 'no-store' });
-    return response.end();
-  }
   try {
-    const projectResponse = await projectRoute(request, url);
-    if (projectResponse?.location) {
-      response.writeHead(projectResponse.status, { Location: projectResponse.location, 'Cache-Control': 'no-store' });
+    const account = accountFor(request);
+    const expired = !account && /(?:^|;\s*)devflow_preview=/.test(request.headers.cookie || '');
+    const protectedPath = /^\/(?:my|projects|project-join-requests|notifications|search|account)(?:\/|$)/.test(url.pathname);
+    const page = await accountRoute(request, url) || (expired && protectedPath ? { status:303, location:'/login' } : await projectRoute(request, url, account, auth));
+    if (page?.location) {
+      if (request.method === 'POST' && request.headers.accept === 'application/vnd.devflow.navigation+json') {
+        return send(200, 'application/json', JSON.stringify({ location: page.location }), page.headers);
+      }
+      response.writeHead(page.status, { ...page.headers, Location: page.location, 'Cache-Control': 'no-store' });
       return response.end();
     }
-    if (projectResponse) return send(projectResponse.status, 'text/html', projectResponse.html);
+    if (page?.bytes) {
+      response.writeHead(page.status, { ...page.headers, 'Cache-Control': 'no-store' });
+      return response.end(page.bytes);
+    }
+    if (page) return send(page.status, 'text/html', personalize(page.html, accountFor(request)), page.headers);
   } catch (error) {
     console.error(error);
     return send(500, 'text/plain', '프로젝트 미리보기를 표시하지 못했습니다.');
@@ -257,12 +267,7 @@ const server = createServer(async (request, response) => {
   if (request.method !== 'GET') return send(405, 'text/plain', '지원하지 않는 미리보기 요청입니다.');
   if (url.pathname === '/css/devflow.css') return send(200, 'text/css', previewCss);
   if (url.pathname === '/js/devflow.js') return send(200, 'application/javascript', js);
-  if (url.pathname === '/' || url.pathname === '/login') return send(200, 'text/html', renderAccount(login, url.searchParams));
-  if (url.pathname === '/signup') return send(200, 'text/html', renderAccount(signup, url.searchParams));
-  if (url.pathname === '/invitations/demo') {
-    return send(200, 'text/html', '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>프로젝트 초대 · DevFlow</title><link rel="stylesheet" href="/css/devflow.css"><main class="account-main demo-invitation"><section class="panel account-panel"><h1>프로젝트 초대</h1><p class="account-intro">플랫폼 · DF-001 프로젝트의 예시 초대입니다.</p><p class="account-switch"><a href="/login">로그인</a> <a href="/signup">회원가입</a></p></section></main>');
-  }
-  if (url.pathname === '/my/tasks') return send(200, 'text/html', renderWork(url.searchParams));
+  if (url.pathname === '/my/tasks') return send(200, 'text/html', personalize(renderWork(url.searchParams, participation.person(accountFor(request))), accountFor(request)));
   send(404, 'text/html', '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>미리보기 범위</title><main><h1>이 화면은 이후 묶음에서 연결합니다</h1><a href="/my/tasks">내 작업으로 돌아가기</a></main>');
 });
 

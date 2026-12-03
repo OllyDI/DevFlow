@@ -1,3 +1,4 @@
+{
 document.querySelectorAll('.dropdown').forEach((menu) => {
   menu.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && menu.open) {
@@ -25,32 +26,33 @@ if (filterToggle) {
   });
 }
 
-const workPanel = document.querySelector('.work-panel');
-if (workPanel) {
+if (document.querySelector('.work-panel, .entity-tabs')) {
   const scrollKey = 'devflow:work-scroll';
 
-  function rememberScroll(destination) {
+  function replaceListView(event, destination) {
     if (destination.origin !== location.origin || destination.pathname !== location.pathname || destination.hash) return;
+    event.preventDefault();
     try {
       sessionStorage.setItem(scrollKey, JSON.stringify({ destination: destination.href, top: window.scrollY }));
     } catch {
       // Keep query navigation available when browser storage is disabled.
     }
+    location.replace(destination.href);
   }
 
-  workPanel.addEventListener('click', (event) => {
-    const link = event.target.closest('a[href]');
-    if (!link || link.target || event.defaultPrevented || event.button !== 0 ||
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('.work-panel a[href], .entity-tabs a[href]');
+    if (!link || link.target || link.hasAttribute('download') || event.defaultPrevented || event.button !== 0 ||
         event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    rememberScroll(new URL(link.href));
+    replaceListView(event, new URL(link.href));
   });
 
-  workPanel.addEventListener('submit', (event) => {
+  document.addEventListener('submit', (event) => {
     const form = event.target;
-    if (event.defaultPrevented || form.method !== 'get' || form.target) return;
+    if (!form.closest('.work-panel') || event.defaultPrevented || form.method !== 'get' || form.target) return;
     const destination = new URL(form.action);
-    destination.search = new URLSearchParams(new FormData(form)).toString();
-    rememberScroll(destination);
+    destination.search = new URLSearchParams(new FormData(form, event.submitter)).toString();
+    replaceListView(event, destination);
   });
 
   try {
@@ -70,6 +72,7 @@ if (workPanel) {
 const taskSearch = document.querySelector('[data-task-live-search]');
 if (taskSearch) {
   const input = taskSearch.querySelector('input[name="q"]');
+  const completion = taskSearch.querySelector('input[name="completion"]');
   const results = document.querySelector('[data-task-search-results]');
   const status = document.querySelector('[data-task-search-status]');
   let timer;
@@ -82,7 +85,7 @@ if (taskSearch) {
     results.removeAttribute('aria-busy');
   }
 
-  async function refreshResults(url) {
+  async function refreshResults(url, { trigger, restoring = false } = {}) {
     const controller = new AbortController();
     request = controller;
     results.setAttribute('aria-busy', 'true');
@@ -96,8 +99,14 @@ if (taskSearch) {
       if (!nextResults) throw new Error('Search results are missing');
       if (controller.signal.aborted) return;
 
-      history.replaceState(history.state, '', url);
+      const restoreFocus = trigger && document.activeElement === trigger;
+      if (!restoring && url.href !== location.href) history.replaceState(history.state, '', url);
       results.replaceChildren(...nextResults.childNodes);
+      if (restoring) input.value = url.searchParams.get('q') || '';
+      const filterQuery=document.querySelector('#work-filters input[name=q]');
+      if(filterQuery) filterQuery.value=input.value;
+      if (completion) completion.value = url.searchParams.get('completion') || '';
+      if (restoreFocus) document.getElementById(trigger.id)?.focus({ preventScroll: true });
       document.querySelectorAll('[data-search-link]').forEach((link) => {
         const next = markup.querySelector('[data-search-link="' + link.dataset.searchLink + '"]');
         if (next) link.setAttribute('href', next.getAttribute('href'));
@@ -105,6 +114,14 @@ if (taskSearch) {
       status.textContent = results.querySelector('[data-task-search-count]')?.textContent ?? '';
     } catch {
       if (controller.signal.aborted) return;
+      if (restoring) {
+        location.reload();
+        return;
+      }
+      if (trigger) {
+        location.replace(url);
+        return;
+      }
       status.className = 'notice error task-search-message';
       status.textContent = '검색 결과를 불러오지 못했습니다. Enter 또는 검색 버튼으로 다시 시도해 주세요.';
     } finally {
@@ -117,7 +134,7 @@ if (taskSearch) {
 
   function scheduleSearch() {
     cancelSearch();
-    if (composing) return;
+
     const url = new URL(location.href);
     const keyword = input.value.trim();
     if (keyword === (url.searchParams.get('q') || '')) {
@@ -128,7 +145,8 @@ if (taskSearch) {
     if (keyword) url.searchParams.set('q', keyword);
     else url.searchParams.delete('q');
     url.searchParams.delete('page');
-    timer = setTimeout(() => refreshResults(url), 270);
+    url.hash = '';
+    timer = setTimeout(() => refreshResults(url), 100);
   }
 
   input.addEventListener('compositionstart', () => {
@@ -140,7 +158,130 @@ if (taskSearch) {
     scheduleSearch();
   });
   input.addEventListener('input', scheduleSearch);
-  taskSearch.addEventListener('submit', cancelSearch);
+  taskSearch.addEventListener('submit', event => {
+    cancelSearch();
+    if(taskSearch.matches('.my-task-find')) { event.preventDefault(); scheduleSearch(); }
+  });
+  results.addEventListener('click', (event) => {
+    const link = event.target.closest('a[data-task-completion]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    cancelSearch();
+    const url = new URL(link.href);
+    if (!composing) {
+      const keyword = input.value.trim();
+      if (keyword) url.searchParams.set('q', keyword);
+      else url.searchParams.delete('q');
+    }
+    refreshResults(url, { trigger: link });
+  });
+  window.addEventListener('popstate', () => {
+    cancelSearch();
+    refreshResults(new URL(location.href), { restoring: true });
+  });
+}
+
+const taskConfiguration = document.querySelector('.task-details');
+if (taskConfiguration) {
+  const narrowLayout = matchMedia('(max-width: 900px)');
+  const sidebar = taskConfiguration.parentElement;
+  const summary = document.querySelector('.task-overview-summary');
+  function adaptConfiguration() {
+    const parent = narrowLayout.matches ? summary : sidebar;
+    const focus = taskConfiguration.contains(document.activeElement) ? document.activeElement : null;
+    if (taskConfiguration.parentElement !== parent) {
+      parent.insertBefore(taskConfiguration, narrowLayout.matches ? null : sidebar.firstElementChild);
+      focus?.focus({ preventScroll: true });
+    }
+    if (!focus && !taskConfiguration.querySelector('[role="alert"]')) {
+      taskConfiguration.open = !narrowLayout.matches;
+    }
+  }
+  adaptConfiguration();
+  narrowLayout.addEventListener('change', adaptConfiguration);
+}
+
+const commentsPanel = document.querySelector('[data-task-comments]');
+if (commentsPanel) {
+  const taskPath = location.pathname;
+  let updatingComments = false;
+  let historySearch = location.search;
+  let restorePending = false;
+
+  async function refreshComments(destination, { form, trigger, restoring = false } = {}) {
+    if (updatingComments) return;
+    updatingComments = true;
+    commentsPanel.setAttribute('aria-busy', 'true');
+    const errorMessage = commentsPanel.querySelector('[data-comment-request-error]');
+    errorMessage.hidden = true;
+    const url = new URL(destination, location.href);
+    url.hash = '';
+    const body = form ? new URLSearchParams(new FormData(form)) : null;
+    try {
+      const response = await fetch(url, body ? { method: 'POST', body } : {});
+      if (!response.ok && !(form && response.status === 422)) throw new Error('Comment request failed');
+      const markup = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const updated = markup.querySelector('[data-task-comments]');
+      if (!updated) throw new Error('Comment section is missing');
+
+      const scrollTop = window.scrollY;
+      const focused = document.activeElement;
+      const keepTriggerFocus = focused === trigger && trigger?.matches(':focus-visible');
+      const previousInput = commentsPanel.querySelector('#new-task-comment');
+      const nextInput = updated.querySelector('#new-task-comment');
+      if (previousInput && nextInput && (!form || !response.ok || previousInput.value !== body.get('body'))) {
+        nextInput.value = previousInput.value;
+      }
+      if (restorePending) return;
+      if (response.ok && !restoring) {
+        if (form) markMutation();
+        const resultUrl = new URL(response.url);
+        resultUrl.hash = '';
+        if (resultUrl.href !== location.href) {
+          history.replaceState(history.state, '', resultUrl);
+        }
+      }
+      historySearch = location.search;
+      commentsPanel.replaceChildren(...updated.childNodes);
+      if (focused === previousInput) {
+        nextInput?.focus({ preventScroll: true });
+      } else if (keepTriggerFocus) {
+        const replacement = form ? commentsPanel.querySelector('.task-comment-form button[type="submit"]')
+          : [...commentsPanel.querySelectorAll('.task-comment-controls a')].find((link) => link.textContent === trigger.textContent);
+        (replacement || commentsPanel.querySelector('.task-comment-pages a') || commentsPanel.querySelector('#task-comments-title'))?.focus({ preventScroll: true });
+      }
+      window.scrollTo({ top: scrollTop, behavior: 'instant' });
+    } catch {
+      errorMessage.textContent = form ? '댓글 등록 결과를 확인할 수 없습니다. 목록을 확인한 뒤 다시 시도해 주세요.'
+        : '댓글을 불러오지 못했습니다. 다시 시도해 주세요.';
+      errorMessage.hidden = false;
+    } finally {
+      commentsPanel.removeAttribute('aria-busy');
+      updatingComments = false;
+      if (restorePending) {
+        restorePending = false;
+        refreshComments(location.href, { restoring: true });
+      }
+    }
+  }
+
+  commentsPanel.addEventListener('click', (event) => {
+    const link = event.target.closest('.task-comment-controls a');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    refreshComments(link.href, { trigger: link });
+  });
+  commentsPanel.addEventListener('submit', (event) => {
+    if (!event.target.matches('.task-comment-form') || event.defaultPrevented) return;
+    event.preventDefault();
+    refreshComments(event.target.action, { form: event.target, trigger: event.submitter });
+  });
+  window.addEventListener('popstate', () => {
+    if (location.pathname !== taskPath || location.search === historySearch) return;
+    historySearch = location.search;
+    if (updatingComments) restorePending = true;
+    else refreshComments(location.href, { restoring: true });
+  });
 }
 
 const taskAssignment = document.querySelector('[data-task-assignment]');
@@ -194,4 +335,315 @@ if (invite) {
     input.removeAttribute('aria-invalid');
     error.textContent = '';
   });
+}
+
+const quickSort = document.querySelector('.quick-sort');
+const sortField = document.querySelector('.filters select[name="sort"]');
+const directionField = document.querySelector('.filters select[name="direction"]');
+if (quickSort && sortField && directionField) {
+  for (const key of sortField.options) {
+    const group = document.createElement('optgroup');
+    group.label = key.text;
+    for (const direction of directionField.options) {
+      const option = new Option(key.text + ' · ' + direction.text, key.value + '/' + direction.value);
+      group.append(option);
+    }
+    quickSort.append(group);
+  }
+  quickSort.value = sortField.value + '/' + directionField.value;
+  quickSort.hidden = false;
+  quickSort.addEventListener('change', () => {
+    const [sort, direction] = quickSort.value.split('/');
+    const url = new URL(location.href);
+    url.searchParams.set('sort', sort);
+    url.searchParams.set('direction', direction);
+    url.searchParams.delete('page');
+    const search = document.querySelector('#task-query');
+    if (search) {
+      if (search.value.trim()) url.searchParams.set('q', search.value.trim());
+      else url.searchParams.delete('q');
+    }
+    try {
+      sessionStorage.setItem('devflow:work-scroll', JSON.stringify({ destination: url.href, top: scrollY }));
+    } catch { /* Sorting also works without browser storage. */ }
+    location.replace(url);
+  });
+}
+
+for (const form of document.querySelectorAll('.global-form,.personal-search')) {
+  const header = form.closest('.header-search');
+  const input = form.querySelector('input');
+  const results = header ? header.querySelector('[data-global-results]') : document.querySelector('main .personal-panel');
+  let request;
+  let timer;
+
+  function closeSuggestions() {
+    clearTimeout(timer);
+    request?.abort();
+    results.hidden = true;
+  }
+
+  async function search(url) {
+    const controller = new AbortController();
+    request = controller;
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const panel = page.querySelector('main .personal-panel');
+      if (!response.ok || !panel) throw Error('Missing results');
+      if (controller.signal.aborted) return;
+      if (header) {
+        const links = [...panel.querySelectorAll('.personal-row')].slice(0, 5).map(row => {
+          const link = row.querySelector('h3 a');
+          const context = document.createElement('small');
+          context.textContent = [...row.querySelectorAll('.personal-meta > *, .state-label')].map(el => el.textContent).join(' · ');
+          link.append(context);
+          return link;
+        });
+        const all = document.createElement('a');
+        all.href = url;
+        all.className = 'all-matches';
+        all.textContent = '전체 결과 보기';
+        results.replaceChildren(...(links.length ? [...links, all] : [panel.querySelector('.personal-empty')]));
+        results.hidden = false;
+      } else {
+        results.replaceChildren(...panel.childNodes);
+        history.replaceState(history.state, '', url);
+      }
+    } catch {
+      if (controller.signal.aborted) return;
+      results.textContent = '검색 결과를 불러오지 못했습니다. 다시 검색해 주세요.';
+      results.hidden = false;
+    }
+  }
+
+  function update() {
+    clearTimeout(timer);
+    request?.abort();
+    const q = input.value.trim();
+    if (header) {
+      results.hidden = true;
+      if (!q) return;
+    }
+    const url = new URL(form.action);
+    if (q) url.searchParams.set('q', q);
+    timer = setTimeout(() => search(url), 100);
+  }
+
+  input.addEventListener('input', update);
+  if (!header) {
+    form.addEventListener('submit', event => { event.preventDefault(); update(); });
+    continue;
+  }
+  input.addEventListener('focus', () => {
+    if (results.hidden) update();
+  });
+  header.addEventListener('focusout', event => {
+    if (!header.contains(event.relatedTarget)) closeSuggestions();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!header.contains(event.target)) closeSuggestions();
+  });
+  header.addEventListener('keydown', event => {
+    if (event.isComposing || results.hidden) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      input.focus();
+      closeSuggestions();
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const stops = [input, ...results.querySelectorAll('a')];
+      const index = stops.indexOf(document.activeElement);
+      event.preventDefault();
+      stops[(index + (event.key === 'ArrowDown' ? 1 : -1) + stops.length) % stops.length].focus();
+    }
+  });
+}
+const joinFind=document.querySelector('.join-find');
+if(joinFind) {
+  const cards=[...document.querySelectorAll('.join-grid > article,.join-grid > li')];
+  joinFind.hidden=!cards.length;
+  joinFind.querySelector('input').addEventListener('input',event=>{
+    const q=event.target.value.trim().toLowerCase();
+    for(const card of cards)card.hidden=!card.textContent.toLowerCase().includes(q);
+    const visible=cards.filter(card=>!card.hidden).length;
+    const summary=document.querySelector('.join-match');
+    summary.hidden=!q;
+    summary.textContent=visible?'검색 결과 '+visible+'건':'일치하는 프로젝트가 없습니다.';
+  });
+}
+document.addEventListener('click',event=>{
+  const menu=document.querySelector('.inbox-menu[open]');
+  if(menu && !menu.contains(event.target))menu.open=false;
+});
+
+const recentList = document.getElementById('dashboard-recent');
+if (recentList && recentList.children.length > 5) {
+  const toggle = document.querySelector('.recent-toggle');
+  const older = Array.from(recentList.children).slice(5);
+  function showOlder(expanded) {
+    older.forEach(item => { item.hidden = !expanded; });
+    toggle.textContent = expanded ? '접기' : '이전 변경 ' + older.length + '건 더 보기';
+    toggle.setAttribute('aria-expanded', String(expanded));
+  }
+  showOlder(false);
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => showOlder(toggle.getAttribute('aria-expanded') !== 'true'));
+}
+
+const inviteDialog = document.querySelector('.invite-dialog[open]');
+if (inviteDialog && typeof inviteDialog.showModal === 'function') {
+  const closeLink = inviteDialog.querySelector('[data-close-invite]');
+  inviteDialog.close();
+  inviteDialog.showModal();
+  inviteDialog.querySelector('#invite-email, #issued-invite-link')?.focus();
+  const dismiss = event => {
+    event.preventDefault();
+    const previous = previousEntry();
+    if (location.search && previous?.url === closeLink.href) history.back();
+    else location.replace(closeLink.href);
+  };
+  closeLink.addEventListener('click', dismiss);
+  inviteDialog.addEventListener('cancel', dismiss);
+}
+const copyInvitation = document.querySelector('[data-copy-invitation]');
+if (copyInvitation) {
+  copyInvitation.hidden = false;
+  copyInvitation.addEventListener('click', async () => {
+    const link = document.getElementById('issued-invite-link');
+    const result = document.querySelector('[data-copy-result]');
+    try {
+      await navigator.clipboard.writeText(link.value);
+      result.textContent = '링크를 복사했습니다.';
+    } catch {
+      link.focus();
+      link.select();
+      result.textContent = '선택된 링크를 복사해 주세요.';
+    }
+  });
+}
+
+function previousEntry() {
+  return window.navigation?.entries()[window.navigation.currentEntry.index - 1];
+}
+
+function confirmAction(form, trigger) {
+  const title = trigger.getAttribute('aria-label') || trigger.textContent.trim();
+  if (!window.HTMLDialogElement) return Promise.resolve(window.confirm(title + '\n' + form.dataset.confirm));
+  const dialog = document.createElement('dialog');
+  dialog.className = 'invite-dialog action-confirm';
+  dialog.setAttribute('aria-labelledby', 'action-confirm-title');
+  dialog.setAttribute('aria-describedby', 'action-confirm-message');
+  dialog.innerHTML = '<h2 id="action-confirm-title"></h2><p id="action-confirm-message"></p><footer><button type="button">돌아가기</button><button type="button" class="primary"></button></footer>';
+  dialog.querySelector('h2').textContent = title;
+  dialog.querySelector('p').textContent = form.dataset.confirm;
+  const [cancel, accept] = dialog.querySelectorAll('button');
+  accept.textContent = trigger.textContent.trim();
+  document.body.append(dialog);
+  return new Promise(resolve => {
+    const dismissOnLeave = () => dialog.close();
+    window.addEventListener('pagehide', dismissOnLeave, { once: true });
+    cancel.onclick = () => dialog.close();
+    accept.onclick = () => dialog.close('confirm');
+    dialog.addEventListener('close', () => {
+      window.removeEventListener('pagehide', dismissOnLeave);
+      const confirmed = dialog.returnValue === 'confirm';
+      dialog.remove();
+      trigger.focus({ preventScroll: true });
+      resolve(confirmed);
+    }, { once: true });
+    dialog.showModal();
+    cancel.focus();
+  });
+}
+
+// Native POST/303 remains available. The preview negotiates its destination so
+// the browser records GET pages only, including when validation fails.
+const revisionKey = 'devflow:last-change';
+function markMutation() {
+  try { localStorage.setItem(revisionKey, crypto.randomUUID()); } catch { /* Storage is optional. */ }
+}
+if (document.querySelector('meta[name="devflow-preview-navigation"]')) {
+  function readRevision() {
+    try { return localStorage.getItem(revisionKey); } catch { return null; }
+  }
+  const initialRevision = readRevision();
+  window.addEventListener('pageshow', event => {
+    if (history.state?.finishedForm) location.replace(history.state.finishedForm);
+    else if (event.persisted && (document.querySelector('#issued-invite-link') || initialRevision === null || readRevision() !== initialRevision)) location.reload();
+  });
+
+  let submitting = false;
+  document.addEventListener('submit', async event => {
+    const form = event.target;
+    if (event.defaultPrevented || form.method !== 'post' || form.target || new URL(form.action).origin !== location.origin) return;
+    event.preventDefault();
+    if (submitting) return;
+    submitting = true;
+    let leaving = false;
+    const trigger = event.submitter || form.querySelector('button');
+    try {
+      if (form.dataset.confirm && !(await confirmAction(form, trigger))) return;
+      const fields = new FormData(form, event.submitter);
+      form.setAttribute('aria-busy', 'true');
+      const response = await fetch(form.action, {
+        method: 'POST', headers: { Accept: 'application/vnd.devflow.navigation+json' },
+        body: form.enctype === 'multipart/form-data' ? fields : new URLSearchParams(fields),
+      });
+      if (!response.ok) {
+        if (!response.headers.get('Content-Type')?.startsWith('text/html')) throw Error('Missing form response');
+        // Render the server's complete validation view at the original GET URL.
+        // Only the local UI script is initialized in the replacement document.
+        const failure = new DOMParser().parseFromString(await response.text(), 'text/html');
+        failure.querySelectorAll('script').forEach(script => script.remove());
+        document.open();
+        document.appendChild(document.implementation.createDocumentType('html', '', ''));
+        document.appendChild(document.importNode(failure.documentElement, true));
+        document.close();
+        const script = document.createElement('script');
+        script.src = '/js/devflow.js';
+        document.body.append(script);
+        document.querySelector('[aria-invalid="true"],[role="alert"]')?.focus();
+        return;
+      }
+      const destination = new URL((await response.json()).location, location.href);
+      if (destination.origin !== location.origin) throw Error('Unexpected redirect');
+      markMutation();
+      const temporary = form.closest('.editor-shell,.handoff,.account-page,.invite-dialog');
+      if (temporary && previousEntry()?.url === destination.href) {
+        history.replaceState({ ...history.state, finishedForm: destination.href }, '');
+        history.back();
+      } else if (destination.pathname === location.pathname && destination.search === location.search) {
+        history.replaceState(history.state, '', destination);
+        location.reload();
+      } else if (temporary || destination.pathname === location.pathname) {
+        location.replace(destination);
+      } else {
+        location.assign(destination);
+      }
+      leaving = true;
+    } catch {
+      let notice = form.querySelector('[data-submit-error]');
+      if (!notice) {
+        notice = document.createElement('p');
+        notice.dataset.submitError = '';
+        notice.className = 'notice error';
+        notice.setAttribute('role', 'alert');
+        form.append(notice);
+      }
+      notice.textContent = '처리 결과를 확인하지 못했습니다. 다시 제출하기 전에 목록에서 현재 상태를 확인해 주세요.';
+    } finally {
+      if (!leaving) {
+        submitting = false;
+        form.removeAttribute('aria-busy');
+      }
+    }
+  });
+} else {
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (form.dataset.confirm && !window.confirm((event.submitter?.getAttribute('aria-label') || event.submitter?.textContent || '') + '\n' + form.dataset.confirm)) {
+      event.preventDefault();
+    }
+  });
+}
 }

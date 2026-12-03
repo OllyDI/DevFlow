@@ -24,7 +24,7 @@
         <input type="hidden" name="month" data-value="month">
         <input type="hidden" name="archived" data-value="archivedValue">
         <input type="hidden" name="due" data-value="due">
-        <input type="hidden" name="open" data-value="open">
+        <input type="hidden" name="completion" data-value="completion">
         <div data-if="calendarView" hidden>
           <input type="hidden" name="sort" data-value="sort">
           <input type="hidden" name="direction" data-value="direction">
@@ -37,6 +37,7 @@
             <input id="task-query" type="search" name="q" placeholder="작업 제목 검색" data-value="q">
           </div>
           <div class="view-controls">
+            <select class="quick-sort" aria-label="작업 정렬 기준과 방향" hidden></select>
             <nav class="segments" aria-label="보기 방식">
               <a href="/projects/1/tasks?view=list" data-href="listViewUrl" data-current="listView" data-search-link="list">목록</a>
               <a href="/projects/1/tasks?view=calendar" data-href="calendarViewUrl" data-current="calendarView" data-search-link="calendar">캘린더</a>
@@ -63,37 +64,49 @@
       <p class="sr-only" role="status" data-task-search-status></p>
       <div data-task-search-results>
       <span hidden data-task-search-count data-text="searchResultMessage">검색 결과 7건</span>
+      <div class="project-list-guide">
+        <nav aria-label="완료 여부 필터">
+          <a class="project-group-link" href="/projects/1/tasks?completion=open" data-each="scopeLinks"
+             data-task-completion data-id="row.id" data-href="row.href" data-palette="row.tone" data-current="row.selected">
+            <span data-text="row.title">미완료 작업</span><strong data-text="row.countLabel">5건</strong>
+          </a>
+        </nav>
+        <p id="project-list-order" data-if="showList">구간별 <span data-text="sortLabel">마감일 · 오름차순</span></p>
+      </div>
       <ul class="filter-summary" aria-label="적용된 필터" data-if="hasFilters"><li data-each="filterLabels" data-text="row.label">진행 중</li></ul>
       <section class="empty" data-if="empty">
         <h2 data-text="emptyTitle">표시할 작업이 없습니다</h2>
         <p data-text="emptyHelp">조건을 바꿔서 다시 확인해 주세요.</p>
-        <a href="/projects/1/tasks" data-href="resetUrl" data-if="hasFilters">필터 초기화</a>
+        <a href="/projects/1/tasks" data-href="resetUrl" data-if="hasConditions">필터 초기화</a>
         <a href="/projects/1/modules" data-href="project.modulesUrl" data-if="offerModules">모듈 목록 보기</a>
       </section>
       <section class="results" aria-labelledby="project-work-results" data-if="showList">
         <h2 class="sr-only" id="project-work-results">프로젝트 작업 목록</h2>
-        <table class="work-table project-task-table" role="table" aria-labelledby="project-work-results">
+        <table class="work-table project-task-table" role="table" aria-labelledby="project-work-results" aria-describedby="project-list-order">
           <thead role="rowgroup"><tr role="row">
             <th scope="col" role="columnheader" data-each="columns" data-aria-sort="row.ariaSort">
               <span class="mobile-column-title" data-text="row.label">작업</span>
               <a class="column-sort" href="/projects/1/tasks" data-href="row.url" data-label="row.actionLabel"><span data-text="row.label">작업</span><span class="sort-arrow" aria-hidden="true" data-text="row.arrow">↕</span></a>
             </th>
           </tr></thead>
-          <tbody role="rowgroup">
-            <tr class="work-row" role="row" data-each="tasks">
-              <td class="task-identity" role="cell"><a class="task-link" href="/projects/1/tasks/11" data-href="row.url" data-text="row.title">로그인 폼 검토</a><span class="task-location" data-text="row.meta">TASK-011 · 개선</span></td>
-              <td role="cell"><span class="card-label" aria-hidden="true">모듈</span><span data-text="row.moduleName">계정</span></td>
-              <td role="cell"><span class="card-label" aria-hidden="true">상태</span><span class="status-pill" data-palette="row.status" data-text="row.statusLabel">진행 중</span></td>
-              <td role="cell"><span class="card-label" aria-hidden="true">우선순위</span><span class="priority" data-tone-bind="row.priorityLabel" data-text="row.priorityLabel">높음</span></td>
-              <td role="cell"><span class="card-label" aria-hidden="true">책임자</span><span data-text="row.ownerName">최승호</span></td>
-              <td role="cell"><span class="card-label" aria-hidden="true">참여자</span><span class="project-task-people"><span class="profile-avatar" aria-hidden="true" data-if="row.hasPeople" data-text="row.personInitial">박</span><span aria-hidden="true" data-text="row.peopleCount">1명</span><span class="sr-only" data-text="row.peopleDescription">참여자 박준호</span></span></td>
+          <tbody role="rowgroup" tabindex="-1" data-each="taskGroups" data-id="row.id" data-palette="row.tone">
+            <tr class="project-task-group-row" role="row">
+              <th scope="rowgroup" role="rowheader" colspan="8"><span data-text="row.title">미완료 작업</span><span class="project-task-group-count" data-text="row.countLabel">5건</span></th>
+            </tr>
+            <tr class="work-row" role="row" data-each="row.tasks">
+              <td class="task-identity" role="cell"><div class="task-title-line"><a class="task-link" href="/projects/1/tasks/11" data-href="row.url" data-text="row.title">로그인 폼 검토</a><small class="mobile-overdue" data-if="row.overdue">지연</small></div><span class="task-location" data-text="row.meta">TASK-011 · 개선</span></td>
+              <td class="task-cell-module" role="cell"><span class="card-label" aria-hidden="true">모듈</span><span data-text="row.moduleName">계정</span></td>
+              <td class="task-cell-status" role="cell"><span class="card-label" aria-hidden="true">상태</span><span class="status-pill" data-palette="row.status" data-text="row.statusLabel">진행 중</span></td>
+              <td class="task-cell-priority" role="cell"><span class="card-label" aria-hidden="true">우선순위</span><span class="priority" data-tone-bind="row.priorityLabel" data-text="row.priorityLabel">높음</span></td>
+              <td class="task-cell-owner" role="cell"><span class="card-label" aria-hidden="true">책임자</span><span data-text="row.ownerName">최승호</span></td>
+              <td class="task-cell-people" role="cell"><span class="card-label" aria-hidden="true">참여자</span><span class="project-task-people"><span class="profile-avatar" aria-hidden="true" data-if="row.hasPeople" data-text="row.personInitial">박</span><span aria-hidden="true" data-text="row.peopleCount">1명</span><span class="sr-only" data-text="row.peopleDescription">참여자 박준호</span></span></td>
               <td class="task-date" role="cell"><span class="card-label" aria-hidden="true">마감일</span><span data-text="row.dueLabel">2026-12-04</span><small class="late" data-if="row.overdue">지연</small></td>
               <td class="task-updated" role="cell"><span class="card-label" aria-hidden="true">최근 변경</span><span data-text="row.updated">2026-12-01 09:30</span></td>
             </tr>
           </tbody>
         </table>
         <div class="table-footer">
-          <p class="list-meta"><strong data-text="totalLabel">7건</strong><span data-text="sortLabel">마감일 · 오름차순</span><span data-text="sizeLabel">20개씩</span></p>
+          <p class="list-meta"><strong data-text="totalLabel">7건</strong><span data-text="sizeLabel">20개씩</span></p>
           <nav class="pagination" aria-label="작업 목록 페이지">
             <a href="/projects/1/tasks?page=1" data-if="previousPageUrl" data-href="previousPageUrl">이전</a>
             <span data-text="pageLabel">1 / 1</span>

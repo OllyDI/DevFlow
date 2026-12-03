@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head><title>프로젝트 참여 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content project-content participation">
+    <nav class="breadcrumbs" aria-label="현재 위치">
+      <a href="/projects">프로젝트</a><a data-href="project.membersUrl">참여자 관리</a><span aria-current="page">업무 인계</span>
+    </nav>
+    <header class="entity-heading">
+      <div class="page-heading"><h1>업무 인계 및 참여 해제</h1><p class="entity-meta"><span data-text="project.name">플랫폼</span><span class="entity-code" data-text="project.code">DF-001</span></p></div>
+    </header>
+    <p class="notice error" role="alert" data-if="error" data-text="error">최신 담당 업무를 확인해 주세요.</p>
+    <form class="panel member-panel handoff project-form" data-confirm="확정하면 이 참여자의 프로젝트 접근 권한이 해제되고 선택한 책임자가 적용됩니다." method="post" data-action="action">
+      <input type="hidden" name="scope" data-value="scope">
+      <h2 data-text="personTitle">박준호의 담당 업무</h2>
+      <div class="handoff-scope">
+        <section data-each="groups">
+          <header><h3 data-text="row.title">미완료 작업</h3><span class="entity-badge" data-text="row.count">2건</span></header>
+          <p class="muted" data-if="row.empty" data-text="row.emptyLabel">인계할 작업이 없습니다.</p>
+          <ul data-if="row.hasItems"><li data-each="row.first" data-text="row.name">작업명</li></ul>
+          <details data-if="row.moreLabel"><summary data-text="row.moreLabel">나머지 보기</summary><ul><li data-each="row.rest" data-text="row.name">작업명</li></ul></details>
+          <div class="field" data-if="row.hasItems">
+            <label data-for="row.field" data-text="row.label">새 작업 책임자</label>
+            <select data-id="row.field" data-name="row.field" data-error-ref="row.errorId">
+              <option data-if="row.invalid" data-value="row.submitted" selected>선택 불가 · 다시 선택하세요</option>
+              <option value="">책임자 미지정</option>
+              <option data-each="row.options" data-value="row.id" data-selected="row.selected" data-text="row.name">최승호</option>
+            </select>
+            <p class="field-error" role="alert" data-id="row.errorId" data-if="row.invalid">현재 참여 중인 다른 사람을 선택해 주세요.</p>
+          </div>
+        </section>
+      </div>
+      <footer class="handoff-footer">
+        <p class="muted">참여를 해제하면 프로젝트 접근 권한과 작업 참여가 해제됩니다. 완료 작업의 담당 정보와 기존 기록은 보존됩니다.</p>
+        <div class="entity-actions"><a class="entity-button" data-href="project.membersUrl">취소</a><button class="danger-button" data-text="submitLabel">인계 확정 및 참여 해제</button></div>
+      </footer>
+    </form>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

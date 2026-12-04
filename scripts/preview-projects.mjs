@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createParticipation } from './preview-participation.mjs';
+import { createAdmin } from './preview-admin.mjs';
 import { createPersonal } from './preview-personal.mjs';
 import { createPreviewCollaboration } from './preview-collaboration.mjs';
 import { createTaskPreview, preparePreviewTasks, newTimestamp } from './preview-tasks.mjs';
@@ -71,7 +72,7 @@ export function draftMarkup(html, model, escapeHtml) {
     .replace(/<([a-z][\w-]*)\b([^>]*?)\sdata-text="([\w.]+)"([^>]*)>[^<]*<\/\1>/gi,
       (_, tag, before, key, after) => '<' + tag + before + after + '>' + escapeHtml(lookup(key) ?? '') + '</' + tag + '>')
     .replace(/<[a-z][\w-]*\b[^>]*>/gi, (element) => {
-      for (const [, binding, key] of element.matchAll(/\sdata-(id|for|name|href|action|value|max|label|palette|current|selected|accent|invalid|error-ref|open|checked|hidden|aria-sort|class|datetime|title|tone-bind|step)="([\w.]+)"/g)) {
+      for (const [, binding, key] of element.matchAll(/\sdata-(placeholder|id|for|name|href|action|value|max|label|palette|current|selected|accent|invalid|error-ref|open|checked|hidden|aria-sort|class|datetime|title|tone-bind|step)="([\w.]+)"/g)) {
         element = element.replace(' data-' + binding + '="' + key + '"', '');
         const value = lookup(key);
         if (binding === 'accent') {
@@ -103,7 +104,7 @@ export async function createProjectPreview({ read, shell, escapeHtml, myTasks })
     ['index', 'dashboard', 'modules/index', 'modules/detail', 'editor', 'members', 'join', 'handoff']
       .map(async (view) => [view, await read('templates/projects/' + view + '.html')]),
   ));
-  for (const view of ['tasks/project-list', 'tasks/detail', 'tasks/editor', 'notifications', 'search', 'account/settings', 'account/deletion']) views.set(view, await read('templates/' + view + '.html'));
+  for (const view of ['tasks/project-list', 'tasks/detail', 'tasks/editor', 'notifications', 'search', 'account/settings', 'account/deletion', 'admin']) views.set(view, await read('templates/' + view + '.html'));
   const allTasks = [...myTasks, ...extraTasks];
   preparePreviewTasks(allTasks);
   const flashes = new Map();
@@ -124,7 +125,7 @@ export async function createProjectPreview({ read, shell, escapeHtml, myTasks })
       workOpen: !project.archived && !project.completed,
       roleLabel: project.role, linkLabel: project.name + ' · ' + project.code + ' · ' + project.role + ' 대시보드 보기',
       highlightRole: project.manager && !project.archived,
-      membersLabel: (memberships.get(project.id)?.length || 0) + '명',
+      membersLabel: participation.members(project.id).length + '명',
       openLabel: tasks.filter(openTask).length + '건',
       hasProgress: tasks.length > 0, done, taskCount: tasks.length,
       progressLabel: tasks.length ? '작업 ' + done + '/' + tasks.length + '건 완료' : '등록된 작업 없음',
@@ -175,7 +176,7 @@ export async function createProjectPreview({ read, shell, escapeHtml, myTasks })
     return shell(template, true)
       .replace(/<title>[^<]*<\/title>/, (title) => data.pageTitle ? '<title>' + escapeHtml(data.pageTitle) + ' · DevFlow</title>' : title)
       .replace(/(<a[^>]+data-nav="my-tasks"[^>]*?) aria-current="page"/, '$1')
-      .replace('data-nav="projects"', 'data-nav="projects"' + (!project && !data.personal ? ' aria-current="page"' : ''))
+      .replace('data-nav="projects"', 'data-nav="projects"' + (!project && !data.personal && !data.admin ? ' aria-current="page"' : ''))
       .replace('href="/notifications"><span class="nav-icon', 'href="/notifications"' + (data.notifications ? ' aria-current="page"' : '') + '><span class="nav-icon')
       .replace('<span data-current-project>모든 프로젝트</span>', () => '<span data-current-project>' + escapeHtml(project ? project.code + ' · ' + project.name : '모든 프로젝트') + '</span>')
       .replace('<li><a href="/my/tasks">모든 프로젝트</a></li>', '<li><a href="/projects">모든 프로젝트</a></li>')
@@ -211,7 +212,7 @@ export async function createProjectPreview({ read, shell, escapeHtml, myTasks })
       canManageModule: manageable, canCreateTask: project.workOpen && !module.effectiveArchived,
       archiveBlocked: manageable && archiveBlocked, canArchiveModule: manageable && !archiveBlocked,
       archiveNeedsAttention: status === 409, manageNeedsAttention: status === 409 || Boolean(errors.leadError),
-      leadOptions: (memberships.get(project.id) || []).map((id) => ({ id, name: people.get(id), selected: id === module.leadUserId })),
+      leadOptions: participation.members(project.id).map((id) => ({ id, name: people.get(id), selected: id === module.leadUserId })),
       statusRows: statusRows(ownTasks, module.tasksUrl),
       taskSection: showRecords ? '작업 기록' : '미완료 작업',
       queueCount: detailTasks.length + '건',
@@ -240,10 +241,12 @@ export async function createProjectPreview({ read, shell, escapeHtml, myTasks })
   }
 
   const collaboration = createPreviewCollaboration({ people, getViewer, now: newTimestamp, finish });
-  const taskRoute = createTaskPreview({ collaboration, getViewer, tasks: allTasks, people, memberships, display, finish, feedback, isOverdue, isDueSoon });
+  const taskRoute = createTaskPreview({ collaboration, getViewer, tasks: allTasks, people, memberships: {get:id=>participation.members(id)}, display, finish, feedback, isOverdue, isDueSoon });
   const participation = createParticipation({ collaboration, projects, modules, tasks: allTasks, memberships, people, display, feedback, projectModel });
   const personal = createPersonal({ projects, modules, tasks: allTasks, people, memberships, participation, display, feedback, statusLabels });
+  const adminRoute=createAdmin({projects,modules,tasks:allTasks,memberships,participation,display,feedback,notifyAdmins:personal.notifyAdmins});
   async function projectRoute(request, url, account, auth) {
+    if(url.pathname.startsWith('/admin/')) return adminRoute(request,url,account,auth);
     const workspacePage = await personal.route(request, url, account, auth);
     if (workspacePage) return workspacePage;
     const joined = await participation.route(request, url, account);
@@ -333,7 +336,7 @@ export async function createProjectPreview({ read, shell, escapeHtml, myTasks })
       if (operation === 'lead') {
         const selected = form.get('leadUserId') || '';
         const id = Number(selected);
-        if (selected && !memberships.get(project.id)?.includes(id)) {
+        if (selected && !participation.members(project.id).includes(id)) {
           return moduleDetail(data, module, 422, {
             formError: '책임자 지정을 완료하지 못했습니다.', leadError: '같은 프로젝트의 활성 참여자를 선택해 주세요.',
           });
@@ -426,5 +429,5 @@ export async function createProjectPreview({ read, shell, escapeHtml, myTasks })
     }
     return missing();
   }
-  return { projectRoute: (req,url,account,auth) => viewers.run(participation.person(account), () => projectRoute(req,url,account,auth)), participation, inbox: personal.inbox, unreadCount: personal.count, previewTasks: allTasks };
+  return { projectRoute: (req,url,account,auth) => viewers.run(participation.person(account), () => projectRoute(req,url,account,auth)), participation, inbox: personal.inbox, notifyAdmins:personal.notifyAdmins, unreadCount: personal.count, previewTasks: allTasks };
 }

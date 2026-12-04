@@ -8,6 +8,19 @@ document.querySelectorAll('.dropdown').forEach((menu) => {
   });
 });
 
+const inboxMenu = document.querySelector('.inbox-menu');
+if (inboxMenu) {
+  const popup = inboxMenu.querySelector('.inbox-pop');
+  function fitInbox() {
+    if (!inboxMenu.open) return;
+    const top = Math.max(0,popup.getBoundingClientRect().top);
+    popup.style.setProperty('--inbox-top',top+'px');
+  }
+  inboxMenu.addEventListener('toggle',fitInbox);
+  window.addEventListener('resize',fitInbox);
+  window.addEventListener('scroll',fitInbox,{passive:true});
+}
+
 const filterToggle = document.querySelector('.filter-toggle');
 if (filterToggle) {
   const filters = document.getElementById(filterToggle.getAttribute('aria-controls'));
@@ -373,6 +386,7 @@ if (quickSort && sortField && directionField) {
 for (const form of document.querySelectorAll('.global-form,.personal-search')) {
   const header = form.closest('.header-search');
   const input = form.querySelector('input');
+  const searchStatus = header?.querySelector('[data-global-search-status]');
   const results = header ? header.querySelector('[data-global-results]') : document.querySelector('main .personal-panel');
   let request;
   let timer;
@@ -381,6 +395,7 @@ for (const form of document.querySelectorAll('.global-form,.personal-search')) {
     clearTimeout(timer);
     request?.abort();
     results.hidden = true;
+    if (searchStatus) searchStatus.textContent = '';
   }
 
   async function search(url) {
@@ -406,14 +421,18 @@ for (const form of document.querySelectorAll('.global-form,.personal-search')) {
         all.textContent = '전체 결과 보기';
         results.replaceChildren(...(links.length ? [...links, all] : [panel.querySelector('.personal-empty')]));
         results.hidden = false;
+        if (searchStatus) searchStatus.textContent = links.length
+          ? panel.querySelector('h2').textContent : '일치하는 작업이 없습니다.';
       } else {
         results.replaceChildren(...panel.childNodes);
         history.replaceState(history.state, '', url);
       }
     } catch {
       if (controller.signal.aborted) return;
-      results.textContent = '검색 결과를 불러오지 못했습니다. 다시 검색해 주세요.';
+      const message = '검색 결과를 불러오지 못했습니다. 다시 검색해 주세요.';
+      results.textContent = message;
       results.hidden = false;
+      if (searchStatus) searchStatus.textContent = message;
     }
   }
 
@@ -423,6 +442,7 @@ for (const form of document.querySelectorAll('.global-form,.personal-search')) {
     const q = input.value.trim();
     if (header) {
       results.hidden = true;
+      if (searchStatus) searchStatus.textContent = '';
       if (!q) return;
     }
     const url = new URL(form.action);
@@ -490,17 +510,33 @@ if (recentList && recentList.children.length > 5) {
   toggle.addEventListener('click', () => showOlder(toggle.getAttribute('aria-expanded') !== 'true'));
 }
 
-const inviteDialog = document.querySelector('.invite-dialog[open]');
+const inviteTrigger = document.getElementById('open-invite');
+const inviteDialog = document.querySelector('dialog[aria-labelledby="invite-dialog-title"]');
 if (inviteDialog && typeof inviteDialog.showModal === 'function') {
   const closeLink = inviteDialog.querySelector('[data-close-invite]');
-  inviteDialog.close();
-  inviteDialog.showModal();
-  inviteDialog.querySelector('#invite-email, #issued-invite-link')?.focus();
+  const openInvite = () => {
+    inviteDialog.showModal();
+    inviteDialog.querySelector('#invite-email, #issued-invite-link')?.focus();
+  };
+  if (inviteDialog.open) {
+    inviteDialog.close();
+    openInvite();
+  }
+  inviteTrigger?.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openInvite();
+  });
   const dismiss = event => {
     event.preventDefault();
-    const previous = previousEntry();
-    if (location.search && previous?.url === closeLink.href) history.back();
-    else location.replace(closeLink.href);
+    const destination = new URL(closeLink.href);
+    if (location.pathname === destination.pathname && location.search === destination.search) {
+      inviteDialog.close();
+      inviteTrigger?.focus();
+    } else {
+      destination.hash = 'open-invite';
+      location.replace(destination.href);
+    }
   };
   closeLink.addEventListener('click', dismiss);
   inviteDialog.addEventListener('cancel', dismiss);
@@ -596,13 +632,15 @@ if (document.querySelector('meta[name="devflow-preview-navigation"]')) {
         const failure = new DOMParser().parseFromString(await response.text(), 'text/html');
         failure.querySelectorAll('script').forEach(script => script.remove());
         document.open();
-        document.appendChild(document.implementation.createDocumentType('html', '', ''));
-        document.appendChild(document.importNode(failure.documentElement, true));
+        document.write('<!doctype html>\n' + failure.documentElement.outerHTML);
         document.close();
         const script = document.createElement('script');
         script.src = '/js/devflow.js';
         document.body.append(script);
-        document.querySelector('[aria-invalid="true"],[role="alert"]')?.focus();
+        const invalidField = document.querySelector('[aria-invalid="true"]');
+        const errorSummary = document.querySelector('[role="alert"][tabindex="-1"]');
+        const errorTarget = invalidField || errorSummary;
+        errorTarget?.focus();
         return;
       }
       const destination = new URL((await response.json()).location, location.href);
@@ -645,5 +683,185 @@ if (document.querySelector('meta[name="devflow-preview-navigation"]')) {
       event.preventDefault();
     }
   });
+}
+
+{
+  const directory = document.querySelector('.admin-directory');
+  if (directory) {
+    const query = directory.querySelector('[data-directory-query]');
+    const order = directory.querySelector('[data-directory-order]');
+    const list = directory.querySelector('.directory-list');
+    const items = Array.from(list.children);
+    const previous = directory.querySelector('[data-page-prev]');
+    const next = directory.querySelector('[data-page-next]');
+    const collator = new Intl.Collator('ko', {numeric:true});
+    const pageSize = 20;
+    let page = 1;
+    function update() {
+      const term = query.value.trim().toLocaleLowerCase();
+      const matches = items.filter(item => item.querySelector('.directory-identity').textContent.toLocaleLowerCase().includes(term));
+      if (order) {
+        matches.sort((a,b) => {
+          if (order.value === 'state') {
+            const active = item => Number(item.querySelector('.state-label').dataset.variant === 'DONE');
+            const difference = active(b) - active(a);
+            if (difference) return difference;
+          }
+          const direction = order.value === 'reverse' ? -1 : 1;
+          return direction * collator.compare(a.querySelector('strong').textContent,b.querySelector('strong').textContent);
+        });
+        list.append(...matches);
+      }
+      const pages = Math.max(1,Math.ceil(matches.length / pageSize));
+      const visible = new Set(matches.slice((page-1)*pageSize,page*pageSize));
+      items.forEach(item => { item.hidden = !visible.has(item); });
+      directory.querySelector('[data-directory-count]').textContent = !matches.length ? '검색 결과가 없습니다.'
+        : term || pages > 1 ? matches.length + '건' + (pages > 1 ? ' · ' + page + ' / ' + pages + '페이지' : '') : '';
+      directory.querySelector('[data-directory-pages]').hidden = pages === 1;
+      previous.disabled = page === 1;
+      next.disabled = page === pages;
+    }
+    const reset = () => { page=1; update(); };
+    query.addEventListener('input',reset);
+    order?.addEventListener('change',reset);
+    previous.addEventListener('click',() => { page--; update(); });
+    next.addEventListener('click',() => { page++; update(); });
+    update();
+  }
+}
+
+for(const control of document.querySelectorAll('.channel-switch button')){
+  control.addEventListener('click',()=>{
+    const menu=control.closest('.inbox-pop');
+    for(const button of menu.querySelectorAll('[data-channel]'))button.setAttribute('aria-pressed',String(button===control));
+    for(const panel of menu.querySelectorAll('[data-channel-panel]')){
+      panel.hidden=panel.querySelector('a').search.includes('channel=management') !== (control.dataset.channel==='management');
+    }
+  });
+}
+
+const projectDescriptions = document.querySelectorAll('.card-description,.enroll-description');
+if (projectDescriptions.length && typeof HTMLDialogElement.prototype.showModal === 'function') {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'invite-dialog project-description-dialog';
+  dialog.setAttribute('aria-labelledby','project-description-title');
+  dialog.innerHTML = '<header><div><span class="entity-code"></span><h2 id="project-description-title"></h2></div><form method="dialog"><button autofocus>닫기</button></form></header><div class="project-description-text" tabindex="0" role="region" aria-label="프로젝트 설명"></div>';
+  document.body.append(dialog);
+  const title = dialog.querySelector('h2');
+  const code = dialog.querySelector('.entity-code');
+  const content = dialog.querySelector('.project-description-text');
+  let trigger;
+  dialog.addEventListener('close',() => trigger?.focus({preventScroll:true}));
+
+  for (const description of projectDescriptions) {
+    const card = description.closest('.catalog-card,.enroll-card');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'description-toggle';
+    button.hidden = true;
+    button.textContent = '설명 더 보기';
+    button.setAttribute('aria-haspopup','dialog');
+    description.after(button);
+    button.addEventListener('click',() => {
+      trigger = button;
+      title.textContent = card.querySelector('h2,h3').textContent;
+      code.textContent = card.querySelector('.entity-code').textContent;
+      content.textContent = description.textContent;
+      dialog.showModal();
+      content.scrollTop = 0;
+    });
+    const updateToggle = () => {
+      button.hidden = description.scrollHeight <= description.clientHeight + 1;
+    };
+    new ResizeObserver(updateToggle).observe(description);
+    new MutationObserver(updateToggle).observe(description,{childList:true,characterData:true,subtree:true});
+  }
+}
+
+for (const picker of document.querySelectorAll('[data-manager-picker]')) {
+  const query = picker.querySelector('[data-manager-query]');
+  const status = picker.querySelector('[data-manager-status]');
+  const options = Array.from(picker.querySelectorAll('[data-manager-option]'));
+  function update() {
+    const keyword = query.value.trim().toLocaleLowerCase();
+    let matched = 0;
+    let selected = 0;
+    for (const option of options) {
+      const checked = option.querySelector('input')?.checked;
+      const match = option.textContent.toLocaleLowerCase().includes(keyword);
+      option.hidden = !match && !checked;
+      matched += Number(match);
+      selected += Number(Boolean(checked));
+    }
+    status.textContent = (keyword ? '검색 결과 ' : '후보 ') + matched + '명' + (selected ? ' · 선택 ' + selected + '명' : '');
+  }
+  query.addEventListener('input',update);
+  query.addEventListener('keydown',event => { if(event.key==='Enter')event.preventDefault(); });
+  picker.addEventListener('change',update);
+  update();
+}
+
+const managerDirectory = document.querySelector('.manager-directory-grid');
+if (managerDirectory) {
+  const filters = [...managerDirectory.querySelectorAll('[data-manager-directory-search]')];
+  const panels = [...managerDirectory.querySelectorAll('[data-manager-directory-results]')];
+  let pending;
+  let timer;
+  async function refreshDirectory() {
+    const url = new URL(location.href);
+    for (const form of filters) {
+      const key = form.dataset.managerDirectorySearch;
+      const query = form.elements[key+'Query'].value.trim();
+      if (query !== (url.searchParams.get(key+'Query') || '')) url.searchParams.delete(key+'Page');
+      if (query) url.searchParams.set(key+'Query',query);
+      else url.searchParams.delete(key+'Query');
+    }
+    pending = new AbortController();
+    const request = pending;
+    try {
+      const response = await fetch(url,{signal:request.signal});
+      if (!response.ok) return;
+      const page = new DOMParser().parseFromString(await response.text(),'text/html');
+      if (request.signal.aborted) return;
+      const replacements = panels.map(panel => page.querySelector('[data-manager-directory-results="'+panel.dataset.managerDirectoryResults+'"]'));
+      if (replacements.some(panel => !panel)) return;
+      panels.forEach((panel,index) => panel.replaceChildren(...replacements[index].childNodes));
+      for (const form of filters) {
+        const next = page.querySelector('[data-manager-directory-search="'+form.dataset.managerDirectorySearch+'"]');
+        for (const input of form.querySelectorAll('input[type=hidden]')) input.value = next.elements[input.name].value;
+      }
+      history.replaceState(history.state,'',url);
+    } catch {
+      // The search form can still submit a full page request.
+    }
+  }
+  for (const form of filters) {
+    const field = form.querySelector('input[type=search]');
+    const schedule = () => {
+      pending?.abort();
+      clearTimeout(timer);
+      timer = setTimeout(refreshDirectory,180);
+    };
+    field.addEventListener('input',event => { if (!event.isComposing) schedule(); });
+    field.addEventListener('compositionend',schedule);
+    form.addEventListener('submit',event => {
+      // Keep the other list's current state when using the explicit search button.
+      clearTimeout(timer);
+      pending?.abort();
+    });
+  }
+}
+
+const roleDialog = document.querySelector('#admin-role-change');
+const roleTrigger = document.querySelector('[data-role-trigger]');
+if (roleDialog && roleTrigger) {
+  const form = roleDialog.querySelector('form');
+  roleTrigger.addEventListener('click',() => roleDialog.showModal());
+  roleDialog.querySelector('[data-role-cancel]').addEventListener('click',() => roleDialog.close());
+  roleDialog.addEventListener('close',() => {
+    form.reset();
+    roleTrigger.focus({preventScroll:true});
+  });
+  if (form.elements.password.hasAttribute('aria-invalid')) roleDialog.showModal();
 }
 }

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DevFlow</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/devflow.css">
 </head>
 <body>
@@ -25,7 +26,8 @@
     <a href="/my/tasks" data-nav="my-tasks" aria-current="page"><span class="nav-icon nav-icon-tasks" aria-hidden="true"></span>내 작업</a>
     <a href="/projects" data-nav="projects"><span class="nav-icon nav-icon-projects" aria-hidden="true"></span>프로젝트</a>
     <a href="/notifications"><span class="nav-icon nav-icon-notifications" aria-hidden="true"></span>알림</a>
-                  </nav>
+    <!-- admin-navigation -->
+  </nav>
   <section class="sidebar-project" data-if="project">
     <p class="nav-label" data-text="project.code">DF-001</p>
     <nav aria-label="현재 프로젝트">
@@ -34,10 +36,6 @@
       <a href="/projects/1/tasks" data-href="project.tasksUrl" data-current="tasksCurrent">작업</a>
     </nav>
   </section>
-  <div class="sidebar-profile">
-    <span class="profile-avatar" aria-hidden="true">최</span>
-    <span>최승호</span>
-  </div>
 </aside>
 <header class="toolbar" data-preview-fragment="toolbar">
   <div class="toolbar-context">
@@ -56,6 +54,7 @@
       <input id="global-query" name="q" type="search" placeholder="전체 작업 검색" autocomplete="off" aria-controls="global-matches">
     </form>
     <div id="global-matches" class="suggestions" data-global-results hidden></div>
+    <p class="sr-only" data-global-search-status role="status" aria-atomic="true"></p>
   </div>
   <div class="toolbar-actions">
     <a class="toolbar-notifications" href="/notifications">
@@ -86,7 +85,8 @@
 </html>
 
 <details class="dropdown inbox-menu" data-preview-fragment="inbox"><summary class="toolbar-notifications">알림<span class="notification-indicator" aria-hidden="true"></span><span class="sr-only" data-text="countLabel"></span></summary>
-<div class="inbox-pop"><strong>최근 알림</strong><form class="inbox-line" data-accent="row.unread" method="post" data-action="row.action" data-each="latest">
+<div class="inbox-pop"><strong>최근 알림</strong><div class="channel-switch" data-if="admin" role="group" aria-label="알림 종류"><button type="button" data-channel="management" aria-pressed="true" data-text="managementLabel"></button><button type="button" data-channel="work" aria-pressed="false" data-text="workLabel"></button></div>
+<div data-channel-panel data-each="channels" data-hidden="row.hidden"><form class="inbox-line" data-accent="row.unread" method="post" data-action="row.action" data-each="row.latest">
   <button data-label="row.label">
     <span class="event-kind" data-text="row.kind"></span>
     <span class="event-text">
@@ -96,4 +96,4 @@
     </span>
   </button>
 </form>
-<p data-if="empty">받은 알림이 없습니다.</p><a href="/notifications">전체 알림 보기 →</a></div></details>
+<p data-if="row.empty">받은 알림이 없습니다.</p><a data-href="row.url">전체 알림 보기 →</a></div></div></details>

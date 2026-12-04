@@ -7,8 +7,9 @@
   <main id="main" tabindex="-1" class="content project-content personal-page">
     <header class="page-heading"><h1>알림</h1></header>
     <p class="notice" role="status" data-if="notice" data-text="notice"></p>
-<nav class="entity-tabs" aria-label="알림 필터"><a href="/notifications" data-current="all">전체</a><a href="/notifications?unread=true" data-current="onlyUnread">읽지 않음 <span data-text="count"></span></a></nav>
-<section class="panel personal-panel"><header><h2 data-text="heading"></h2><form method="post" action="/notifications/read-all" data-if="count" data-confirm="받은 알림을 모두 읽음으로 표시합니다."><button>모두 읽음</button></form></header>
+<nav class="entity-tabs" aria-label="알림 종류" data-if="admin"><a href="/notifications?channel=management" data-current="management">관리</a><a href="/notifications?channel=work" data-current="work">업무</a></nav>
+<nav class="entity-tabs" aria-label="알림 필터"><a data-href="listUrl" data-current="all">전체</a><a data-href="unreadUrl" data-current="onlyUnread">읽지 않음 <span data-text="count"></span></a></nav>
+<section class="panel personal-panel"><header><h2 data-text="heading"></h2><form method="post" data-action="readAllUrl" data-if="count" data-confirm="이 목록의 알림을 모두 읽음으로 표시합니다."><button>모두 읽음</button></form></header>
 <form class="inbox-line" data-accent="row.unread" method="post" data-action="row.action" data-each="items">
   <button data-label="row.label">
     <span class="event-kind" data-text="row.kind"></span>

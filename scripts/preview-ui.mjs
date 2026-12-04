@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createAccountPreview } from './preview-account.mjs';
@@ -5,13 +6,14 @@ import { draftMarkup, createProjectPreview, isDueSoon, isOverdue, modules, proje
 
 const resources = new URL('../src/main/resources/', import.meta.url);
 const read = (path) => readFile(new URL(path, resources), 'utf8');
-const [layout, login, signup, work, css, js] = await Promise.all([
+const [layout, login, signup, work, css, js, favicon] = await Promise.all([
   read('templates/fragments/layout.html'),
   read('templates/account/login.html'),
   read('templates/account/signup.html'),
   read('templates/tasks/my-tasks.html'),
   read('static/css/devflow.css'),
   read('static/js/devflow.js'),
+  read('static/favicon.svg'),
 ]);
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) =>
@@ -226,16 +228,32 @@ function renderWork(query, viewer) {
 }
 
 const previewCss = css + '\n.preview-label { position: fixed; bottom: 6px; right: 6px; background: white; color: #596880; border: 1px solid #e2e8f2; border-radius: 4px; padding: 2px 5px; font-size: 10px; pointer-events: none; }\n';
-const { projectRoute, previewTasks, participation, inbox, unreadCount } = await createProjectPreview({ read, shell, escapeHtml, myTasks: tasks });
+const { projectRoute, previewTasks, participation, inbox, notifyAdmins, unreadCount } = await createProjectPreview({ read, shell, escapeHtml, myTasks: tasks });
 const { accountRoute, accountFor, auth } = createAccountPreview({ login, signup, invitationTemplate: await read('templates/account/invitation.html'), deletedTemplate: await read('templates/account/deleted.html'), shell, escapeHtml, participation });
+// Preview fixtures for both read and unread management notifications.
+for (const sample of [
+  {kind:'운영 오류',title:'운영 응답을 확인해 주세요',subject:'오류가 반복된 예시입니다. 운영 상태를 열어 점검할 수 있습니다.',url:'/admin/operations',time:'12. 03. 11:10'},
+  {kind:'인계 필요',title:'비활성화 전에 담당 업무를 인계해 주세요',subject:'플랫폼 · DF-001에 담당 모듈과 미완료 작업이 있습니다.',url:'/admin/users/1',time:'12. 03. 10:35'},
+  {kind:'계정 보호',title:'마지막 관리자 비활성화가 차단되었습니다',subject:'관리자 계정을 추가한 뒤 권한을 다시 확인해 주세요.',url:'/admin/users',time:'12. 03. 09:20'},
+  {kind:'프로젝트 보호',title:'마지막 활성 매니저를 확인해 주세요',subject:'후임 매니저를 지정한 뒤 기존 권한을 회수할 수 있습니다.',url:'/admin/projects/1',time:'12. 02. 16:30',read:true},
+  {kind:'운영 오류',title:'운영 상태 재확인 요청',subject:'이전 오류를 검토한 알림입니다.',url:'/admin/operations',time:'12. 02. 14:05',read:true},
+].reverse()) {
+  notifyAdmins(auth,{...sample,key:'preview-'+sample.title,title:'[예시] '+sample.title});
+}
 function personalize(html, account) {
-  const count = unreadCount(participation.person(account));
-  const latest = inbox(participation.person(account)).slice(0,3);
-  const dropdown = draftMarkup(fragment('details','inbox'), {latest, empty:!latest.length, countLabel:'읽지 않은 알림 '+count+'개'}, escapeHtml);
+  const user=participation.person(account);
+  const admin=auth.isAdmin(account?.email);
+  const channels=(admin?['management','work']:['work']).map(key=>{
+    const latest=inbox(user,key).slice(0,3);
+    return {key,latest,empty:!latest.length,url:'/notifications?channel='+key,hidden:admin && key!=='management'};
+  });
+  const workCount=unreadCount(user), managementCount=admin?unreadCount(user,'management'):0;
+  const count=workCount+managementCount;
+  const dropdown=draftMarkup(fragment('details','inbox'),{admin,channels,workLabel:'업무 '+workCount,managementLabel:'관리 '+managementCount,countLabel:'읽지 않은 알림 '+count+'개'},escapeHtml);
   html = html.replace(/<a class="toolbar-notifications[^"]*" href="\/notifications">[\s\S]*?<\/a>/, () => count ? dropdown.replace('class="toolbar-notifications"', 'class="toolbar-notifications has-unread"') : dropdown);
+  if (auth.isAdmin(account?.email)) html=html.replace('<!-- admin-navigation -->','<a href="/admin/users"'+(html.includes('class="content project-content admin-page"')?' aria-current="page"':'')+'><span class="nav-icon" aria-hidden="true">⚙</span>관리자</a>').replace('<li><a href="/account/settings">','<li><a href="/admin/users">관리자</a></li><li><a href="/admin/operations">운영 상태</a></li><li><a href="/account/settings">');
   if (!account?.name) return html;
-  return html.replace('<span>최승호</span>', () => '<span>' + escapeHtml(account.name) + '</span>')
-    .replaceAll('aria-hidden="true">최</span>', () => 'aria-hidden="true">' + escapeHtml(Array.from(account.name)[0]) + '</span>');
+  return html.replaceAll('aria-hidden="true">최</span>', () => 'aria-hidden="true">' + escapeHtml(Array.from(account.name)[0]) + '</span>');
 }
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1:' + port);
@@ -246,8 +264,8 @@ const server = createServer(async (request, response) => {
   try {
     const account = accountFor(request);
     const expired = !account && /(?:^|;\s*)devflow_preview=/.test(request.headers.cookie || '');
-    const protectedPath = /^\/(?:my|projects|project-join-requests|notifications|search|account)(?:\/|$)/.test(url.pathname);
-    const page = await accountRoute(request, url) || (expired && protectedPath ? { status:303, location:'/login' } : await projectRoute(request, url, account, auth));
+    const protectedPath = /^\/(?:admin|my|projects|project-join-requests|notifications|search|account)(?:\/|$)/.test(url.pathname);
+    const page = await accountRoute(request, url) || ((expired || (!account && participation.disabled.has(1))) && protectedPath ? { status:303, location:'/login' } : await projectRoute(request, url, account, auth));
     if (page?.location) {
       if (request.method === 'POST' && request.headers.accept === 'application/vnd.devflow.navigation+json') {
         return send(200, 'application/json', JSON.stringify({ location: page.location }), page.headers);
@@ -261,10 +279,18 @@ const server = createServer(async (request, response) => {
     }
     if (page) return send(page.status, 'text/html', personalize(page.html, accountFor(request)), page.headers);
   } catch (error) {
-    console.error(error);
-    return send(500, 'text/plain', '프로젝트 미리보기를 표시하지 못했습니다.');
+    const trace = randomUUID();
+    console.error('Preview error', trace, error);
+    notifyAdmins(auth,{key:'server-error',kind:'운영 오류',title:'미리보기 서버에서 오류가 발생했습니다',subject:'운영 상태와 로그를 확인하세요. 추적 ID '+trace,url:'/admin/operations'});
+    const html = shell('<html lang="ko"><head><title>서버 오류 · DevFlow</title></head><body><main class="content"><section class="panel empty"><h1>화면을 불러오지 못했습니다</h1><p>내 작업에서 다시 시도하세요. 문제가 계속되면 아래 추적 ID를 전달하세요.</p><p>추적 ID <code>' + trace + '</code></p><a href="/my/tasks">내 작업으로</a></section></main></body></html>');
+    return send(500, 'text/html', '<!doctype html>'+html, {'X-Trace-Id':trace});
   }
   if (request.method !== 'GET') return send(405, 'text/plain', '지원하지 않는 미리보기 요청입니다.');
+  if (url.pathname === '/favicon.svg') return send(200, 'image/svg+xml', favicon);
+  if (url.pathname === '/favicon.ico') {
+    response.writeHead(302, { Location: '/favicon.svg' });
+    return response.end();
+  }
   if (url.pathname === '/css/devflow.css') return send(200, 'text/css', previewCss);
   if (url.pathname === '/js/devflow.js') return send(200, 'application/javascript', js);
   if (url.pathname === '/my/tasks') return send(200, 'text/html', personalize(renderWork(url.searchParams, participation.person(accountFor(request))), accountFor(request)));

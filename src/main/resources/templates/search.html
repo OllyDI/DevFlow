@@ -5,7 +5,7 @@
   <aside data-preview-slot="sidebar"></aside>
   <header data-preview-slot="toolbar"></header>
   <main id="main" tabindex="-1" class="content project-content personal-page">
-    <header class="page-heading"><h1>전역 작업 검색</h1></header>
+    <header class="page-heading"><h1>전체 작업 검색</h1></header>
     <form class="panel personal-search" action="/search/tasks" method="get"><label for="result-query">작업 제목</label><div><input id="result-query" type="search" name="q" placeholder="찾을 작업 제목 입력" data-value="q"><button class="primary">검색</button></div></form>
 <section class="panel personal-panel"><header><h2 data-text="heading"></h2></header><article class="personal-row" data-each="items"><div><p class="personal-meta"><span data-text="row.project"></span><span class="entity-code" data-text="row.code"></span><span data-text="row.module"></span></p><h3><a data-href="row.url" data-text="row.title"></a></h3></div><span class="state-label" data-palette="row.status" data-text="row.state"></span></article><p class="personal-empty" data-if="hint" data-text="hint"></p><nav class="personal-pager" data-if="paged" aria-label="검색 결과 페이지"><a data-if="prev" data-href="prev">이전</a><span data-text="position"></span><a data-if="next" data-href="next">다음</a></nav></section>
   </main>

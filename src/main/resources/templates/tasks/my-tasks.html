@@ -18,21 +18,20 @@
     </dl>
     <p class="notice" role="status"></p>
     <div class="panel work-panel">
-      <form class="my-task-find" action="/my/tasks" method="get" data-task-live-search><label for="task-query">작업 제목 검색</label><input id="task-query" name="q" type="search" placeholder="작업 제목 입력"></form>
+      <form class="my-task-find" action="/my/tasks" method="get" data-task-live-search><label for="task-query">내 작업 검색</label><input id="task-query" name="q" type="search" placeholder="내 작업 검색"><button type="button" class="filter-toggle" aria-controls="work-filters" aria-expanded="true" hidden>
+            <span class="filter-icon" aria-hidden="true"></span>필터
+          </button></form>
       <p class="sr-only" role="status" data-task-search-status></p>
       <div class="work-controls">
         <nav class="role-nav" aria-label="작업 내 역할">
           <a>모두</a>
         </nav>
         <div class="view-controls">
-          <select class="quick-sort" aria-label="작업 정렬 기준과 방향" hidden></select>
             <nav class="segments" aria-label="보기 방식">
             <a href="/my/tasks?view=list">목록</a>
             <a href="/my/tasks?view=calendar">캘린더</a>
           </nav>
-          <button type="button" class="filter-toggle" aria-controls="work-filters" aria-expanded="true" hidden>
-            <span class="filter-icon" aria-hidden="true"></span>필터
-          </button>
+
         </div>
       </div>
       <ul class="filter-summary" aria-label="적용된 세부 필터">

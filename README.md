@@ -32,7 +32,11 @@ Java 21, Spring Boot 4.2.0, Gradle 9.x, Spring MVC, Thymeleaf, Spring Data JPA, 
 
 ## 현재 상태
 
-초기 설계와 개발 하네스를 확정했습니다. 공통 레이아웃·로그인·가입·내 작업, 프로젝트·모듈에 이어 프로젝트 작업 화면의 초안을 준비했습니다.
+화면 퍼블리싱과 로컬 통합 점검을 완료했습니다. 로그인·가입·내 작업, 프로젝트·모듈·작업, 참여 신청·초대, 알림·검색·내 계정, 관리자·운영 상태를 로컬 미리보기에서 확인할 수 있습니다.
+
+Edge에서 접근성 4건, 기능 3건, 디자인·반응형 3건을 수정 후 재검증했습니다. 실제 모바일 기기·Safari·스크린 리더와 배포 환경은 미검증입니다.
+
+다음 단계는 회원가입·로그인·내 작업의 Spring MVC·Thymeleaf 연동입니다. 실제 인증·권한·CSRF·DB 저장·알림 발송은 연동 환경에서 검증합니다. 구현 순서와 검증 기준은 [진행 계획](PLAN.md), [엔드포인트 명세](ENDPOINTS.md), [개발 하네스](DEVELOPMENT-HARNESS.md)를 참고하세요.
 
 ## 로컬 화면 미리보기
 
@@ -56,7 +60,7 @@ Node.js로 `node scripts/preview-ui.mjs`를 실행하고 브라우저에서 `htt
 | `/projects/1/modules/new`, `/projects/1/modules/11/edit`, `/projects/1/settings` | 모듈 추가·편집과 프로젝트 설정 |
 | `/projects/1/tasks`, `/projects/1/tasks?view=calendar`, `/projects/1/tasks?moduleId=11` | 프로젝트 작업 목록과 캘린더, 모듈 필터 |
 | `/projects/1/tasks/11`, `/projects/1/tasks/new?moduleId=11`, `/projects/1/tasks/11/edit` | 작업 상세, 계정 모듈 상세에서 진입하는 등록 폼, 작업 편집 |
-| `/projects/1/tasks/13#task-comments-title` | 댓글 12건으로 최근 5개와 댓글 페이지 이동·표시 개수 확인 |
+| `/projects/1/tasks/13#task-comments-title` | 댓글 12건으로 기본 5개 보기의 마지막 페이지와 댓글 페이지 이동·표시 개수 확인 |
 | `/projects/1/tasks/11/edit?sample=conflict` | 동시 수정 시 최신 저장값과 제출값 비교 |
 | `/projects/1/tasks/11?sample=upload-failure` | 파일 첨부 제출 후 재선택 안내를 표시하는 실패 예시 |
 
@@ -78,7 +82,7 @@ Node.js로 `node scripts/preview-ui.mjs`를 실행하고 브라우저에서 `htt
 
 대시보드 집계와 상태 행에는 색상에 사용할 `code`를 전달합니다. 전체 작업과 진행 중 요약의 `progressValue`는 각각 완료 수와 진행 중 수이며, 막대의 `progressMax`는 전체 작업 수와 1 중 큰 값입니다. 모듈 목록의 완료율은 `completedCount`를 전체 작업 수로 나눠 표시합니다. 작업이 없는 모듈은 빈 막대와 빈 상태 문구를 표시합니다. 모듈 상세는 상태별 건수와 미완료 작업을 표시합니다.
 
-프로젝트 작업 초안은 `tasks/project-list`, `tasks/detail`, `tasks/editor`에 있습니다. 조회는 프로젝트별 GET 쿼리를 사용하고, 업무 변경 폼은 명세의 POST 경로와 제출 키 또는 버전 필드를 사용합니다. 미리보기에서는 프로젝트 완료·재개, 댓글·첨부·이력·개인 마감 알림을 예시 데이터로 확인할 수 있습니다. 변경값과 첨부 파일은 메모리에 저장되며, 실제 알림 발송과 서버 트랜잭션은 Spring 연동 범위입니다.
+프로젝트 작업 화면은 `tasks/project-list`, `tasks/detail`, `tasks/editor`에 있습니다. 조회는 프로젝트별 GET 쿼리를 사용하고, 업무 변경 폼은 명세의 POST 경로와 제출 키 또는 버전 필드를 사용합니다. 미리보기에서는 프로젝트 완료·재개, 댓글·첨부·이력·개인 마감 알림을 예시 데이터로 확인할 수 있습니다. 변경값과 첨부 파일은 메모리에 저장되며, 실제 알림 발송과 서버 트랜잭션은 Spring 연동 범위입니다.
 
 프로젝트 작업 제목 검색은 입력이 멈추면 기존 GET 경로를 요청해 결과 영역만 갱신합니다. Spring MVC 연동 시 검색·권한·페이지 처리는 서버에서 수행하고, 응답 HTML에는 검색 결과 영역과 보기 전환 링크를 유지합니다. 검색 버튼과 Enter는 일반 GET으로 동작합니다.
 
@@ -89,3 +93,7 @@ Node.js로 `node scripts/preview-ui.mjs`를 실행하고 브라우저에서 `htt
 - `/projects/1/members`에는 대기 신청과 모듈 책임자를 포함한 참여자 예시가 있습니다. 업무 인계 및 참여 해제 화면에서 미완료 작업과 모듈의 새 책임자를 각각 지정합니다.
 - 초대 링크는 발급 직후 한 번 표시됩니다. 별도 브라우저에서 링크를 열고 해당 이메일로 가입·로그인하여 수락합니다. 미리보기의 유효 기간은 7일이며, `/invitations/expired-preview`는 만료 예시입니다. 메일 발송 없이 링크를 직접 전달합니다.
 - 위 데이터는 현재 로컬 미리보기 프로세스에서만 유지됩니다. 실제 로그인·CSRF·권한·트랜잭션·감사 기록은 Spring 통합 단계에서 검증합니다.
+
+### 관리자·운영 미리보기
+
+`admin@example.test` / `DevFlow-demo1!`로 로그인하면 계정 관리에서 시작합니다. 관리자 메뉴에서 계정 상태·역할 이력, 프로젝트 생성·매니저 지정, 운영 상태를 확인할 수 있습니다. 운영 상태의 가동 시간은 로컬 미리보기 프로세스 기준입니다.

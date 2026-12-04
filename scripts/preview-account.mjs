@@ -10,10 +10,13 @@ export function createAccountPreview({ login, signup, invitationTemplate, delete
   const accounts = new Map([[demoEmail, passwordDigest('DevFlow-demo1!')]]);
   accounts.set('quality@example.test', passwordDigest('DevFlow-demo1!'));
   accounts.set('admin@example.test', passwordDigest('DevFlow-demo1!'));
+  for (const email of ['junho@example.test','jimin@example.test']) accounts.set(email,passwordDigest('DevFlow-demo1!'));
   const admins = new Set(['admin@example.test']);
   const sessions = new Map();
   const displayNames = new Map([[demoEmail, '최승호'], ['quality@example.test','김서현']]);
   displayNames.set('admin@example.test', '운영 관리자');
+  displayNames.set('junho@example.test','박준호');
+  displayNames.set('jimin@example.test','윤지민');
   const contexts = new Map();
   function accountFor(request) {
     const session = request.headers.cookie?.match(/(?:^|;\s*)devflow_preview=([0-9a-f-]+)/)?.[1];
@@ -165,16 +168,27 @@ export function createAccountPreview({ login, signup, invitationTemplate, delete
       context.set('sample', 'success');
       return redirect('/login?' + context);
     }
-    if (!password || !accounts.has(formEmail) || accounts.get(formEmail) !== passwordDigest(password)) {
+    if (!password || participation.disabled.has(participation.idFor(formEmail)) || !accounts.has(formEmail) || accounts.get(formEmail) !== passwordDigest(password)) {
       return formView(401, login, context, { email: formEmail }, { form: '이메일 또는 비밀번호를 확인해 주세요.' });
     }
     sessions.delete(session);
     const nextSession = randomUUID();
     sessions.set(nextSession, formEmail);
-    return redirect(flow === 'invite' && savedToken ? '/invitations/current' : loginTargets[flow] || '/my/tasks', { 'Set-Cookie': 'devflow_preview=' + nextSession + '; Path=/; HttpOnly; SameSite=Lax' });
+    return redirect(flow === 'invite' && savedToken ? '/invitations/current' : loginTargets[flow] || (admins.has(formEmail)?'/admin/users':'/my/tasks'), { 'Set-Cookie': 'devflow_preview=' + nextSession + '; Path=/; HttpOnly; SameSite=Lax' });
   }
   const auth = {
-    lastAdmin: email => admins.has(email) && admins.size === 1,
+    sessionActive: req => Boolean(accountFor(req)),
+    directory: () => [...displayNames].map(([email,name]) => ({id:participation.person({email,name}), email,name, admin:admins.has(email)})),
+    rename(email,name) { displayNames.set(email,name); },
+    changePassword(email,password,request) {
+      accounts.set(email,passwordDigest(password));
+      const current=request.headers.cookie?.match(/(?:^|;\s*)devflow_preview=([0-9a-f-]+)/)?.[1];
+      for(const [token,owner] of sessions) if(owner===email && token!==current)sessions.delete(token);
+    },
+    isAdmin: email => admins.has(email),
+    setRole(email,admin) { if (admin) admins.add(email); else admins.delete(email); },
+    invalidate(email) { for(const [id,owner] of sessions) if(owner===email)sessions.delete(id); },
+    lastAdmin: email => admins.has(email) && [...admins].filter(e=>!participation.disabled.has(participation.idFor(e))).length === 1,
     matches: (email,password) => accounts.get(email) === passwordDigest(password),
     remove(email) {
       accounts.delete(email);

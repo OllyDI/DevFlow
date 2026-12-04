@@ -16,7 +16,7 @@ export function createParticipation({ collaboration, projects, modules, tasks, m
     id: 1, projectId: 1, email: 'reviewer@example.test', token: 'expired-preview',
     state: '발급', expires: Date.now() - 86400000,
   }];
-  const addresses = new Map([['demo@example.test', 1], ['quality@example.test', 3]]);
+  const addresses = new Map([['demo@example.test', 1], ['quality@example.test', 3], ['junho@example.test',2], ['jimin@example.test',4]]);
   const notices = new Map();
   const issuedLinks = new Map();
   function person(account) {
@@ -29,7 +29,8 @@ export function createParticipation({ collaboration, projects, modules, tasks, m
     return addresses.get(account.email);
   }
   const manages = (p, user) => p.managerIds.includes(user);
-  const members = id => memberships.get(id) || [];
+  const disabled = new Set();
+  const members = id => (memberships.get(id) || []).filter(user=>!disabled.has(user));
   const pending = (pid, user) => requests.find(r => r.projectId === pid && r.user === user && r.state === '승인 대기');
   const eligible = (p, user) => !p.archived && p.joinPolicy === 'APPLICATION_AND_INVITE' && !members(p.id).includes(user) && !pending(p.id, user);
   const inviteState = i => i.state === '발급' && Date.now() >= i.expires ? '만료' : i.state;
@@ -42,7 +43,7 @@ export function createParticipation({ collaboration, projects, modules, tasks, m
     return redirect(path);
   }
   function join(p, user) {
-    if (!members(p.id).includes(user)) memberships.set(p.id, [...members(p.id), user]);
+    if (!members(p.id).includes(user)) memberships.set(p.id, [...new Set([...(memberships.get(p.id) || []), user])]);
   }
   function accept(token, account) {
     const i = invitations.find(row => row.token === token);
@@ -190,7 +191,7 @@ export function createParticipation({ collaboration, projects, modules, tasks, m
         t.updated = newTimestamp();
       }
       for (const m of led) m.leadUserId = moduleReplacement;
-      memberships.set(p.id,active.filter(id=>id!==target));
+      memberships.set(p.id,memberships.get(p.id).filter(id=>id!==target));
       return flash(home,user,people.get(target) + '님의 프로젝트 참여를 해제했습니다.');
     }
     if (get) return missing();
@@ -199,6 +200,7 @@ export function createParticipation({ collaboration, projects, modules, tasks, m
       const r = requests.find(r=>r.id===Number(item) && r.projectId===p.id);
       if (!r) return missing();
       if (r.state !== '승인 대기') return conflict('이미 처리된 신청입니다.');
+      if (disabled.has(r.user)) return conflict('비활성 계정의 신청입니다.');
       if (op === 'approve' && active.includes(r.user)) return conflict('이미 참여 중인 계정입니다.');
       r.state = op === 'approve' ? '승인' : '거절';
       if (op === 'approve') {
@@ -230,5 +232,5 @@ export function createParticipation({ collaboration, projects, modules, tasks, m
     for (const i of invitations) if (i.email === email && i.state === '발급') i.state = '취소';
     addresses.delete(email);
   }
-  return { route, invitation, accept, person, manages, retire, belongs: (p, user) => members(p.id).includes(user) };
+  return { route, invitation, accept, person, manages, retire, disabled, members, idFor: email=>addresses.get(email), belongs: (p, user) => members(p.id).includes(user) };
 }

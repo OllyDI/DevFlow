@@ -6,7 +6,19 @@
   <header data-preview-slot="toolbar"></header>
   <main id="main" tabindex="-1" class="content project-content personal-page">
     <header class="page-heading"><h1>내 계정</h1></header>
-    <section class="panel personal-panel"><header><h2>계정 정보</h2></header><dl class="profile-fields"><div><dt>이름</dt><dd data-text="name"></dd></div><div><dt>로그인 이메일</dt><dd data-text="email"></dd></div></dl></section>
+    <section class="panel personal-panel"><header><h2>계정 정보</h2></header><dl class="profile-fields"><div><dt>이름</dt><dd data-text="name"></dd></div><div><dt>로그인 이메일</dt><dd data-text="email"></dd></div></dl>
+      <p class="notice" role="status" data-if="notice" data-text="notice"></p>
+      <div data-if="editable" class="profile-edits">
+        <details data-open="nameError"><summary>이름 변경</summary><form method="post" action="/account/settings/name">
+          <label>표시 이름<input name="name" autocomplete="name" maxlength="100" required data-value="draftName" data-invalid="nameError"></label>
+          <small id="name-error" role="alert" data-if="nameError" data-text="nameError"></small><button class="primary">이름 저장</button></form></details>
+        <details data-open="passwordError"><summary>비밀번호 변경</summary><form method="post" action="/account/settings/password">
+          <label>현재 비밀번호<input type="password" name="currentPassword" autocomplete="current-password" required data-invalid="currentError"></label>
+          <small id="current-error" role="alert" data-if="currentError" data-text="currentError"></small>
+          <label>새 비밀번호<input type="password" name="newPassword" autocomplete="new-password" required></label>
+          <label>새 비밀번호 확인<input type="password" name="confirmation" autocomplete="new-password" required data-invalid="confirmationError"></label>
+          <small id="confirmation-error" role="alert" data-if="confirmationError" data-text="confirmationError"></small><button class="primary">비밀번호 저장</button></form></details>
+      </div><a class="entity-button" data-if="guest" href="/login">로그인 후 계정 수정</a></section>
 <section class="panel personal-panel"><header><h2 data-text="heading">참여 프로젝트</h2></header>
     <div class="account-projects">
       <a class="account-project" data-each="joined" data-href="row.url">

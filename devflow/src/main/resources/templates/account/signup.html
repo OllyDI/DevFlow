@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title>회원가입 · DevFlow</title>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="/css/devflow.css" th:href="@{/css/devflow.css}">
+</head>
+<body class="account-page">
+  <div data-preview-slot="signup-art" th:replace="~{fragments/layout :: accountArt('signup')}"></div>
+  <main class="account-main">
+    <section class="panel account-panel" aria-labelledby="page-title">
+      <h1 id="page-title">계정 만들기</h1>
+      <p class="account-intro">가입을 완료한 뒤 프로젝트에 참여할 수 있어요.</p>
+      <p class="notice" data-sample="success" role="status">계정을 만들었습니다. 로그인하세요.</p>
+      <form class="account-form" method="post" action="/signup" th:object="${signupForm}" th:action="@{/signup}">
+        <div class="notice error" th:if="${#fields.hasAnyErrors()}" data-sample="error" role="alert" tabindex="-1">
+          <p>입력한 내용을 확인해 주세요.</p>
+          <ul>
+            <li th:if="${#fields.hasErrors('email')}">
+              <a href="#email">이메일로 이동</a>
+            </li>
+            <li th:if="${#fields.hasErrors('displayName')}">
+              <a href="#displayName">이름으로 이동</a>
+            </li>
+            <li th:if="${#fields.hasErrors('password')}">
+              <a href="#password">비밀번호로 이동</a>
+            </li>
+            <li th:if="${#fields.hasErrors('passwordConfirmation')}">
+              <a href="#passwordConfirmation">비밀번호 확인으로 이동</a>
+            </li>
+
+          </ul>
+        </div>
+        <div class="field">
+          <label for="email">이메일</label>
+          <input id="email" name="email" type="email" th:field="*{email}" autocomplete="email" placeholder="name@company.com" required>
+          <p class="field-error" th:errors="*{email}" data-sample="field" id="email-error">이메일 입력을 확인해 주세요.</p>
+        </div>
+        <div class="field">
+          <label for="displayName">표시 이름</label>
+          <input id="displayName" name="displayName" th:field="*{displayName}" type="text" autocomplete="nickname" required>
+          <p class="field-error" th:errors="*{displayName}" data-sample="field" id="displayName-error">표시 이름 입력을 확인해 주세요.</p>
+        </div>
+        <div class="field">
+          <label for="password">비밀번호</label>
+          <input id="password" name="password" type="password" th:field="*{password}" autocomplete="new-password" required>
+          <p class="field-error" th:errors="*{password}" data-sample="field" id="password-error">비밀번호 입력을 확인해 주세요.</p>
+        </div>
+        <div class="field">
+          <label for="passwordConfirmation">비밀번호 확인</label>
+          <input id="passwordConfirmation" name="passwordConfirmation" type="password" th:field="*{passwordConfirmation}" autocomplete="new-password" required>
+          <p class="field-error" th:errors="*{passwordConfirmation}" data-sample="field" id="passwordConfirmation-error">비밀번호 확인 입력을 확인해 주세요.</p>
+        </div>
+        <button class="primary" type="submit">계정 만들기</button>
+      </form>
+      <p class="account-switch">이미 계정이 있나요? <a href="/login" th:href="@{/login}">로그인</a></p>
+    </section>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

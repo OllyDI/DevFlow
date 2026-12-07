@@ -10,7 +10,7 @@
       <p class="notice" role="status" data-if="notice" data-text="notice"></p>
       <div data-if="editable" class="profile-edits">
         <details data-open="nameError"><summary>이름 변경</summary><form method="post" action="/account/settings/name">
-          <label>표시 이름<input name="name" autocomplete="name" maxlength="100" required data-value="draftName" data-invalid="nameError"></label>
+          <label>표시 이름<input name="name" autocomplete="name" maxlength="30" required data-value="draftName" data-invalid="nameError"></label>
           <small id="name-error" role="alert" data-if="nameError" data-text="nameError"></small><button class="primary">이름 저장</button></form></details>
         <details data-open="passwordError"><summary>비밀번호 변경</summary><form method="post" action="/account/settings/password">
           <label>현재 비밀번호<input type="password" name="currentPassword" autocomplete="current-password" required data-invalid="currentError"></label>

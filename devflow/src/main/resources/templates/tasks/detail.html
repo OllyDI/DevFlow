@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head><title>작업 상세 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content project-content">
+    <nav class="breadcrumbs" aria-label="현재 위치">
+      <a href="/projects">프로젝트</a>
+      <a href="/projects/1" data-href="project.url" data-text="project.code">DF-001</a>
+      <a href="/projects/1/tasks" data-href="listUrl">작업</a>
+      <span aria-current="page" data-text="breadcrumb">작업 상세</span>
+    </nav>
+    <header class="entity-heading">
+      <div class="page-heading">
+        <div class="entity-title"><h1 data-text="task.title">로그인 폼 검토</h1><span class="entity-badge" data-if="readOnly">보관됨</span><span class="state-label" data-variant="DONE" data-if="project.completed">프로젝트 완료</span></div>
+        <p class="entity-meta"><span class="entity-code" data-text="task.code">TASK-011</span><span data-text="task.moduleName">계정</span></p>
+      </div>
+      <a class="entity-button primary" href="/projects/1/tasks/11/edit" data-href="editUrl" data-if="canEdit">작업 편집</a>
+    </header>
+    <p class="notice project-notice" role="status" data-if="successMessage" data-text="successMessage">저장했습니다.</p>
+    <p class="notice error project-notice" role="alert" data-if="formError" data-text="formError">입력 내용을 확인해 주세요.</p>
+    <div class="task-overview-summary">
+      <section class="task-workflow" aria-labelledby="task-workflow-title" data-palette="task.status">
+        <h2 id="task-workflow-title">진행 상태</h2>
+        <ol class="task-state-track" role="list">
+          <li data-each="states" data-step="row.selected" data-palette="row.code">
+            <form method="post" action="/projects/1/tasks/11/status" data-if="row.available" data-action="statusUrl">
+              <input type="hidden" name="version" data-value="task.version">
+              <button type="submit" name="status" data-value="row.code" data-label="row.action">
+                <span data-text="row.label">검토 중</span><span class="task-state-arrow" aria-hidden="true">→</span>
+              </button>
+            </form>
+            <span class="task-state-label" data-if="row.readOnly" data-text="row.label">진행 중</span>
+          </li>
+        </ol>
+      </section>
+      <dl class="task-summary-facts">
+        <div data-palette="task.dueTone"><dt class="summary-card-label">마감일 <span class="task-late" data-if="task.overdue">지연</span></dt><dd data-text="task.dueLabel">2026-12-04</dd></div>
+        <div data-variant="IN_PROGRESS"><dt class="summary-card-label">책임자</dt><dd data-text="task.ownerName">최승호</dd></div>
+      </dl>
+    </div>
+    <div class="panel task-detail-card">
+      <section class="task-detail-section task-description" aria-labelledby="task-description-title">
+        <h2 id="task-description-title">설명</h2>
+        <p data-text="task.description">로그인 폼의 키보드 접근성과 오류 메시지를 확인합니다.</p>
+      </section>
+      <section class="task-detail-section task-collab task-comments-panel" aria-labelledby="task-comments-title" data-task-comments>
+        <header class="task-panel-heading">
+          <div class="task-comment-heading"><h2 id="task-comments-title" tabindex="-1">댓글</h2><span class="comment-count" data-text="commentCount">2건</span></div>
+          <nav class="task-comment-controls task-comment-sizes" aria-label="한 페이지에 표시할 댓글 수">
+            <a class="task-comment-size" href="#task-comments-title" data-each="commentSizes" data-href="row.url" data-current="row.selected" data-text="row.label">5개</a>
+          </nav>
+        </header>
+        <p class="notice task-comment-notice" role="status" data-if="commentSuccessMessage" data-text="commentSuccessMessage">댓글을 남겼습니다.</p>
+        <p class="field-error" role="alert" data-if="commentError" data-text="commentError">댓글을 확인해 주세요.</p>
+        <p class="task-collab-empty" data-if="noComments">아직 댓글이 없습니다.</p>
+        <ul class="task-comments">
+          <li data-each="comments" data-id="row.anchor" tabindex="-1">
+            <div class="task-comment-avatar" aria-hidden="true" data-text="row.initial">박</div>
+            <div class="task-comment-content">
+              <header><strong data-text="row.authorName">박준호</strong><span class="muted" data-text="row.time">2026-12-01 09:20</span></header>
+              <p data-if="row.shortBody" data-text="row.body">키보드 탭 순서를 수정했어요.</p>
+              <details class="task-comment-more" data-if="row.longBody">
+                <summary>
+                  <span class="task-comment-excerpt" data-text="row.excerpt">댓글 미리보기</span>
+                  <span class="task-comment-expand">더 보기</span>
+                  <span class="task-comment-collapse">접기</span>
+                </summary>
+                <p data-text="row.body">댓글 전체 내용</p>
+              </details>
+              <details class="task-comment-menu" data-if="row.canManage" data-open="row.editOpen">
+                <summary class="comment-options"><span aria-hidden="true">···</span><span class="sr-only" data-text="row.manageLabel">댓글 관리</span></summary>
+                <div class="task-collab-actions">
+                  <details data-if="row.canEdit" data-open="row.editOpen">
+                    <summary>수정</summary>
+                    <form class="project-form" method="post" data-action="row.editUrl" action="/projects/1/tasks/11/comments/2/edit">
+                      <label><span class="sr-only">수정할 댓글</span><textarea name="body" rows="2" required data-text="row.editBody"></textarea></label>
+                      <button type="submit">수정 저장</button>
+                    </form>
+                  </details>
+                  <details data-if="row.canDelete">
+                    <summary>삭제</summary>
+                    <form class="project-form" method="post" data-action="row.deleteUrl" action="/projects/1/tasks/11/comments/2/delete">
+                      <label data-if="row.requiresReason">삭제 사유<input name="reason" required></label>
+                      <button class="danger-button" type="submit">댓글 삭제 확인</button>
+                    </form>
+                  </details>
+                </div>
+              </details>
+            </div>
+          </li>
+        </ul>
+        <form class="task-comment-form project-form" data-if="canCollaborate" method="post" data-action="commentUrl" action="/projects/1/tasks/11/comments">
+          <label class="sr-only" for="new-task-comment">댓글 작성</label>
+          <textarea id="new-task-comment" name="body" rows="1" required placeholder="댓글을 입력하세요." data-text="newCommentValue"></textarea>
+          <button class="primary" type="submit">댓글 등록</button>
+        </form>
+        <nav class="pagination task-comment-controls task-comment-pages" aria-label="댓글 페이지" data-if="hasCommentPages">
+          <a href="#task-comments-title" data-if="olderCommentsUrl" data-href="olderCommentsUrl">이전</a>
+          <span class="task-comment-page-number" data-text="commentPageLabel">1 / 3</span>
+          <a href="#task-comments-title" data-if="newerCommentsUrl" data-href="newerCommentsUrl">다음</a>
+        </nav>
+        <p class="field-error" role="alert" data-comment-request-error hidden></p>
+      </section>
+      <div class="task-detail-side">
+        <details class="task-detail-section task-details" open>
+          <summary class="task-config-heading">
+            <h2>작업 구성</h2>
+            <small><span data-text="task.typeLabel">개선</span> · 우선순위 <span data-text="task.priorityLabel">높음</span></small>
+          </summary>
+          <dl class="task-information">
+            <div><dt>참여자</dt><dd data-text="task.peopleLabel">박준호</dd></div>
+            <div><dt>종류</dt><dd data-text="task.typeLabel">개선</dd></div>
+            <div><dt>우선순위</dt><dd><span class="priority" data-tone-bind="task.priorityLabel" data-text="task.priorityLabel">높음</span></dd></div>
+            <div><dt>시작일</dt><dd data-text="task.startLabel">2026-12-01</dd></div>
+            <div><dt>레이블</dt><dd class="task-labels"><span class="entity-badge badge-accent" data-each="labels" data-text="row.name">접근성</span><span data-if="noLabels">미지정</span></dd></div>
+          </dl>
+          <div class="task-state-actions" data-if="hasSelfActions">
+            <form method="post" action="/projects/1/tasks/11/claim" data-action="row.url" data-each="selfActions">
+              <input type="hidden" name="version" data-value="task.version">
+              <button type="submit" data-text="row.label">나를 책임자로 지정</button>
+            </form>
+          </div>
+          <details class="task-collab task-reminder" data-if="canRemind" data-open="reminderError">
+            <summary class="task-disclosure-summary"><span>마감 알림</span><small data-text="reminderLabel">24시간 전</small></summary>
+            <p class="field-error" role="alert" data-if="reminderError" data-text="reminderError">알림 설정을 확인해 주세요.</p>
+            <form class="project-form" method="post" data-action="reminderUrl" action="/projects/1/tasks/11/reminder">
+              <label class="reminder-toggle"><input type="checkbox" name="enabled" value="true" data-checked="reminderEnabled"> 이 작업의 마감 알림 받기</label>
+              <div class="field"><label for="task-reminder-time">알림 시점</label><select id="task-reminder-time" name="leadTimeMinutes">
+                <option data-each="reminderOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">24시간 전</option>
+              </select></div>
+              <button type="submit">알림 저장</button>
+            </form>
+          </details>
+        </details>
+        <section class="task-detail-section task-collab task-related" aria-labelledby="task-related-title">
+          <h2 id="task-related-title">자료 및 이력</h2>
+          <details class="task-attachment-panel" data-open="uploadError">
+            <summary class="task-disclosure-summary"><span>첨부 파일</span><small data-text="attachmentCount">1개</small></summary>
+            <p class="field-error" role="alert" data-if="uploadError" data-text="uploadError">파일을 다시 선택해 주세요.</p>
+            <p class="task-collab-empty" data-if="noAttachments">첨부된 파일이 없습니다.</p>
+            <ul class="task-file-list">
+              <li data-each="attachments">
+                <div class="task-file-row"><a href="/projects/1/tasks/11/attachments/1/download" data-href="row.downloadUrl" download data-text="row.name">접근성 점검표.txt</a><span class="muted" data-text="row.size">1 KB</span></div>
+                <details class="task-file-delete" data-if="row.canDelete">
+                  <summary>삭제</summary>
+                  <form class="project-form" method="post" data-action="row.deleteUrl" action="/projects/1/tasks/11/attachments/1/delete">
+                    <label data-if="row.requiresReason">삭제 사유<input name="reason" required></label>
+                    <button class="danger-button" type="submit">첨부 삭제 확인</button>
+                  </form>
+                </details>
+              </li>
+            </ul>
+            <details class="task-upload" data-if="canCollaborate" data-open="uploadError">
+              <summary>파일 첨부</summary>
+              <form class="project-form" method="post" enctype="multipart/form-data" data-action="uploadAction" action="/projects/1/tasks/11/attachments">
+                <label class="sr-only" for="task-attachment">첨부 파일 선택</label>
+                <input id="task-attachment" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.txt,.csv" aria-describedby="task-attachment-help" required>
+                <p id="task-attachment-help" class="muted">PDF, PNG, JPEG, TXT, CSV · 파일당 최대 10MB</p>
+                <button type="submit">첨부 저장</button>
+              </form>
+            </details>
+          </details>
+          <details class="task-history-panel">
+            <summary class="task-disclosure-summary"><span>변경 이력</span><small data-text="historyCount">3건</small></summary>
+            <p class="task-collab-empty" data-if="noHistory">표시할 변경 이력이 없습니다.</p>
+            <ul class="task-history">
+              <li data-each="history">
+                <strong data-text="row.title">상태 변경 · 할 일 → 진행 중</strong>
+                <dl class="task-history-values" data-if="row.hasValues">
+                  <div data-each="row.values">
+                    <dt data-text="row.label">변경 전</dt>
+                    <dd>
+                      <span data-if="row.short" data-text="row.value">보통</span>
+                      <details class="history-text" data-if="row.long">
+                        <summary><span class="history-excerpt" data-text="row.excerpt">요약</span><span class="history-expand">전체 보기</span><span class="history-close">접기</span></summary>
+                        <p data-text="row.value">전체 내용</p>
+                      </details>
+                    </dd>
+                  </div>
+                </dl>
+                <p class="muted"><span data-text="row.actorName">최승호</span> · <span data-text="row.time">2026-12-01 09:30</span></p>
+              </li>
+            </ul>
+          </details>
+        </section>
+      </div>
+      <details class="panel-archive archive-disclosure" data-if="canArchive">
+        <summary>작업 보관</summary>
+        <p>보관한 작업은 보관 목록에서 확인할 수 있습니다.</p>
+        <form method="post" action="/projects/1/tasks/11/archive" data-action="archiveUrl">
+          <input type="hidden" name="version" data-value="task.version">
+          <button class="danger-button" type="submit">작업 보관 확인</button>
+        </form>
+      </details>
+    </div>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

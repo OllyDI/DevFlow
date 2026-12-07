@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko"><head><title>관리자 · DevFlow</title></head><body class="workspace">
+<a class="skip" href="#main">본문으로 이동</a><aside data-preview-slot="sidebar"></aside><header data-preview-slot="toolbar"></header>
+<main class="content project-content admin-page" id="main" tabindex="-1">
+  <nav class="entity-tabs" aria-label="관리자 메뉴"><a href="/admin/users" data-current="usersTab">계정 관리</a><a href="/admin/projects" data-current="projectsTab">프로젝트 관리</a><a href="/admin/operations" data-current="ops">운영 상태</a></nav>
+  <header class="entity-heading"><div><div class="admin-heading-line"><h1 id="admin-page-title" data-text="pageTitle"></h1><div class="account-heading-badges" data-if="userDetail" aria-label="계정 역할과 상태"><strong class="account-role-badge" data-palette="roleTone" data-text="role"></strong><strong class="state-label" data-palette="tone" data-text="state"></strong></div></div><p class="directory-summary" data-if="directory"><span data-text="listTitle"></span> <strong data-text="count"></strong></p><p class="muted" data-if="showSubtitle" data-text="subtitle"></p></div><a class="entity-button primary project-create-action" data-if="projectList" href="/admin/projects/new">프로젝트 생성</a><a class="entity-button" data-if="back" data-href="back" data-text="backLabel"></a></header>
+  <p role="alert" class="notice error" data-if="error" data-text="error"></p>
+  <section class="admin-directory" data-if="directory" aria-labelledby="admin-page-title">
+    <header class="directory-tools">
+      <div class="directory-actions">
+        <label class="directory-search"><span class="sr-only" data-text="searchLabel"></span><input type="search" data-placeholder="searchLabel" data-directory-query autocomplete="off"></label>
+        <label class="directory-order" data-if="usersTab"><span class="sr-only">계정 정렬</span><select data-directory-order><option value="name">이름순</option><option value="reverse">이름 역순</option><option value="state">활성 우선</option></select></label>
+      </div>
+    </header>
+    <ul class="directory-list" data-class="listClass">
+      <li data-directory-item data-each="rows">
+        <a class="directory-item" data-href="row.url">
+          <div class="directory-identity"><strong data-text="row.name" data-title="row.name"></strong><span data-if="projectList" class="entity-code" data-text="row.identifier"></span><small data-if="usersTab" data-text="row.identifier"></small></div>
+          <span class="directory-category" data-palette="row.roleTone" data-text="row.category"></span><div class="directory-project-facts" data-if="projectList"><span><small>매니저</small><strong data-text="row.managerNames"></strong></span><span><small>참여 인원</small><strong data-text="row.memberCount"></strong></span></div>
+          <span class="directory-state"><span class="state-label" data-palette="row.tone" data-text="row.state"></span></span>
+          <span class="directory-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
+    </ul>
+    <footer class="directory-pagination"><span role="status" data-directory-count></span><nav aria-label="목록 페이지" hidden data-directory-pages><button type="button" data-page-prev>이전</button> <button type="button" data-page-next>다음</button></nav></footer>
+  </section>
+  <form class="panel admin-form" data-if="newProject" method="post" action="/admin/projects"><h2>프로젝트 기본 정보</h2>
+    <label>프로젝트명<input name="name" required maxlength="100" data-value="name"></label>
+    <label>설명<textarea name="description" rows="3" data-text="description"></textarea></label>
+    <label>참여 방식<select name="joinPolicy"><option value="INVITE_ONLY">초대 전용</option><option value="APPLICATION_AND_INVITE" data-selected="openPolicy">참여 신청과 초대</option></select></label>
+    <fieldset class="manager-picker" data-manager-picker><legend>초기 매니저</legend>
+      <p class="muted">한 명 이상 선택하세요. 여러 계정을 선택할 수 있습니다.</p>
+      <label class="manager-search"><span class="sr-only">후보 이름 또는 이메일</span><input type="search" placeholder="이름 또는 이메일 검색" data-manager-query autocomplete="off"></label><p class="manager-picker-status" data-manager-status role="status"></p><div class="manager-options"><label class="manager-choice" data-manager-option data-each="options"><input type="checkbox" name="managerIds" data-value="row.id" data-checked="row.selected"><span><strong data-text="row.name"></strong><small data-text="row.email"></small></span></label></div>
+    </fieldset>
+    <footer><a class="entity-button" href="/admin/projects">취소</a><button class="primary">프로젝트 생성</button></footer>
+  </form>
+  <div class="admin-detail" data-if="projectDetail">
+    <section class="panel admin-summary" aria-label="프로젝트 요약">
+      <dl><div><dt>활성 매니저</dt><dd data-text="activeManagers"></dd></div><div><dt>활성 참여자</dt><dd data-text="activeMembers"></dd></div><div><dt>참여 방식</dt><dd data-text="joinPolicyLabel"></dd></div></dl>
+      <p class="admin-project-description" data-if="projectDescription" data-text="projectDescription"></p>
+    </section>
+    <section class="panel admin-detail-panel manager-directory" aria-labelledby="project-manager-title">
+      <header><h2 id="project-manager-title">프로젝트 매니저</h2></header>
+      <div class="manager-directory-grid">
+        <section class="manager-directory-group" aria-labelledby="current-managers-title">
+          <header><h3 id="current-managers-title">현재 매니저</h3></header>
+          <form class="manager-directory-search" method="get" data-action="managerSearchAction" data-manager-directory-search="manager">
+            <input type="hidden" name="candidateQuery" data-value="available.query">
+            <input type="hidden" name="candidatePage" data-value="available.page">
+            <label class="manager-search"><span class="sr-only">현재 매니저 이름 또는 이메일 검색</span><input type="search" name="managerQuery" placeholder="이름 또는 이메일 검색" maxlength="120" data-value="current.query" autocomplete="off"></label>
+            <button type="submit">검색</button>
+          </form>
+          <div data-manager-directory-results="manager">
+            <ul class="manager-person-list">
+              <li class="manager-person-row" data-each="managers">
+                <div class="manager-identity"><strong data-text="row.name"></strong><small data-text="row.email"></small></div>
+                <form data-if="row.canRevoke" method="post" data-action="row.action"><button class="manager-row-remove" type="submit" data-label="row.label">제거</button></form>
+                <span class="manager-protected" data-if="row.last" title="활성 매니저는 한 명 이상 있어야 합니다.">마지막 매니저</span>
+              </li>
+            </ul>
+            <p class="manager-no-candidates muted" data-if="current.empty">표시할 매니저가 없습니다.</p>
+            <footer class="manager-directory-footer">
+              <span role="status" data-text="current.total"></span>
+              <nav aria-label="현재 매니저 페이지" data-if="current.paged"><a class="entity-button" data-if="current.prev" data-href="current.prev">이전</a><span data-text="current.position"></span><a class="entity-button" data-if="current.next" data-href="current.next">다음</a></nav>
+            </footer>
+          </div>
+        </section>
+        <section class="manager-directory-group" aria-labelledby="manager-candidates-title">
+          <header><h3 id="manager-candidates-title">매니저 추가</h3></header>
+          <form class="manager-directory-search" method="get" data-action="managerSearchAction" data-manager-directory-search="candidate">
+            <input type="hidden" name="managerQuery" data-value="current.query">
+            <input type="hidden" name="managerPage" data-value="current.page">
+            <label class="manager-search"><span class="sr-only">매니저 추가 이름 또는 이메일 검색</span><input type="search" name="candidateQuery" placeholder="이름 또는 이메일 검색" maxlength="120" data-value="available.query" autocomplete="off"></label>
+            <button type="submit">검색</button>
+          </form>
+          <div data-manager-directory-results="candidate">
+            <ul class="manager-person-list">
+              <li class="manager-person-row" data-each="candidates">
+                <div class="manager-identity"><strong data-text="row.name"></strong><small data-text="row.email"></small></div>
+                <form method="post" data-action="row.action"><button class="manager-row-add" type="submit" data-label="row.addLabel"><span aria-hidden="true">+</span> 추가</button></form>
+              </li>
+            </ul>
+            <p class="manager-no-candidates muted" data-if="available.empty">조건에 맞는 활성 계정이 없습니다.</p>
+            <footer class="manager-directory-footer">
+              <span role="status" data-text="available.total"></span>
+              <nav aria-label="매니저 추가 페이지" data-if="available.paged"><a class="entity-button" data-if="available.prev" data-href="available.prev">이전</a><span data-text="available.position"></span><a class="entity-button" data-if="available.next" data-href="available.next">다음</a></nav>
+            </footer>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+  <div class="admin-detail account-detail" data-if="userDetail">
+    <section class="panel account-section account-permission-section" aria-labelledby="account-role-title">
+      <header class="permission-header">
+        <div class="permission-heading"><span class="permission-mark" aria-hidden="true"></span><div>
+          <h2 id="account-role-title">서비스 관리자 권한</h2>
+          <p>서비스 전체의 관리 기능에 접근할 수 있는 권한입니다.</p>
+        </div></div>
+        <ul class="permission-scope" aria-label="관리 범위"><li>계정 관리</li><li>프로젝트 관리</li><li>운영 상태</li></ul>
+      </header>
+      <div class="admin-role-history" id="admin-role-history">
+        <h3>권한 변경 이력</h3>
+        <ol class="account-history"><li data-each="entries"><div><strong data-text="row.change"></strong><small data-text="row.actor"></small></div><small data-text="row.time"></small></li></ol>
+        <p class="muted" data-if="noEntries">아직 변경 기록이 없습니다.</p>
+        <details class="account-history-disclosure" data-if="hasOlder" data-open="historyOpen">
+          <summary data-text="olderLabel"></summary>
+          <ol class="account-history"><li data-each="olderEntries"><div><strong data-text="row.change"></strong><small data-text="row.actor"></small></div><small data-text="row.time"></small></li></ol>
+          <nav class="personal-pager" aria-label="권한 이력 페이지" data-if="paged"><a data-if="prev" data-href="prev">이전</a><span data-text="position"></span><a data-if="next" data-href="next">다음</a></nav>
+        </details>
+      </div>
+      <footer class="permission-footer">
+        <p class="muted" data-if="canRole" data-text="roleEffect"></p>
+        <p class="muted" data-if="roleHelp" data-text="roleHelp"></p>
+        <button class="permission-edit" type="button" data-if="canRole" data-role-trigger aria-haspopup="dialog" aria-controls="admin-role-change" data-text="roleButtonLabel"></button>
+      </footer>
+      <dialog class="permission-dialog" id="admin-role-change" data-if="canRole" aria-labelledby="role-dialog-title" aria-describedby="role-dialog-effect">
+        <header><h2 id="role-dialog-title" data-text="roleLabel"></h2><p id="role-dialog-effect" data-text="roleEffect"></p></header>
+        <form class="role-change" method="post" data-action="roleAction">
+          <input type="hidden" name="role" data-value="nextRole">
+          <div class="permission-verify">
+            <label for="admin-reauth-password">현재 로그인한 관리자의 비밀번호</label>
+            <small data-text="actorEmail"></small>
+            <input id="admin-reauth-password" required type="password" name="password" autocomplete="current-password" data-invalid="roleError" autofocus>
+            <p id="role-error" class="field-error" data-if="roleError" role="alert" data-text="roleError"></p>
+          </div>
+          <footer><button type="button" data-role-cancel>취소</button><button type="submit" class="primary" data-palette="roleConfirmTone" data-text="roleButtonLabel"></button></footer>
+        </form>
+      </dialog>
+    </section>
+    <section class="panel account-section" aria-labelledby="account-projects-title">
+      <header class="account-section-head"><div><h2 id="account-projects-title">참여 프로젝트</h2></div><span class="entity-badge" data-text="joinedCount"></span></header>
+      <ul class="admin-account-projects"><li data-each="joined"><a data-href="row.url"><strong data-text="row.name"></strong><span class="account-role-badge" data-palette="row.roleTone" data-text="row.role"></span><span aria-hidden="true">→</span></a></li></ul>
+      <p class="muted" data-if="noJoined">참여 중인 프로젝트가 없습니다.</p>
+    </section>
+    <section class="panel account-section account-status-section" data-palette="tone" aria-labelledby="account-status-title">
+      <header class="account-section-head">
+        <div><h2 id="account-status-title">계정 상태</h2><p data-text="statusHelp"></p></div>
+        <div class="account-section-actions"><form data-action="statusAction" method="post" data-confirm="계정의 접근 상태를 변경합니다."><input type="hidden" name="status" data-value="nextStatus"><button data-text="statusLabel"></button></form></div>
+      </header>
+    </section>
+  </div>
+  <div class="admin-pair" data-if="ops"><section class="panel admin-form"><h2>애플리케이션</h2><strong class="state-label" data-variant="DONE">미리보기 응답 정상</strong><dl class="profile-fields"><div><dt>가동 시간</dt><dd data-text="uptime"></dd></div><div><dt>마지막 확인</dt><dd data-text="observed"></dd></div></dl></section><section class="panel admin-form"><h2>모니터링</h2><p>로컬 Grafana에서 별도 운영 계정으로 로그인해 서비스 지표를 확인하세요.</p><a class="entity-button" href="http://localhost:3000/" target="_blank" rel="noopener">Grafana 열기 ↗</a><small class="muted">Prometheus와 Actuator는 로컬 수집 경로에서 사용합니다.</small></section></div>
+</main><script data-preview-slot="script"></script></body></html>

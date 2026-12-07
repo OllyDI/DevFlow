@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+<head><title>프로젝트 대시보드 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content project-content">
+    <nav class="breadcrumbs" aria-label="현재 위치">
+      <a href="/projects">프로젝트</a>
+      <a href="/projects/1" data-href="project.url" data-text="project.code">DF-001</a>
+      <span aria-current="page" data-text="sectionLabel">대시보드</span>
+    </nav>
+    <header class="entity-heading">
+      <div class="page-heading">
+        <div class="entity-title"><h1 data-text="project.name">플랫폼 개편</h1><span class="state-label" data-palette="project.statusTone" data-text="project.statusLabel">진행 중</span></div>
+        <p class="muted" data-text="project.description">인증, 세션과 작업 관리 흐름을 개선합니다.</p>
+        <p class="entity-meta"><span class="entity-code" data-text="project.code">DF-001</span><span data-text="project.periodLabel">2026.11.02 – 2026.12.18</span><span class="entity-badge" data-accent="project.manager" data-text="project.roleLabel">프로젝트 매니저</span></p>
+      </div>
+      <div class="entity-actions" data-if="project.manager">
+        <a class="entity-button" href="/projects/1/members" data-href="project.membersUrl">참여자 관리</a>
+        <a class="entity-button primary" data-if="canManage" href="/projects/1/settings" data-href="project.settingsUrl">프로젝트 설정</a>
+      </div>
+    </header>
+    <p class="notice project-notice" role="status" data-if="successMessage" data-text="successMessage">저장했습니다.</p>
+    <section class="panel empty archive-note" data-if="project.archived">
+      <h2>보관된 프로젝트</h2>
+      <p>기존 모듈과 작업 기록을 열 수 있습니다.</p>
+      <div class="entity-actions">
+        <a href="/projects/1/modules?archived=true" data-href="project.modulesUrl">보관된 모듈</a>
+        <a href="/projects/1/tasks?archived=true" data-href="project.tasksUrl">보관된 작업</a>
+      </div>
+    </section>
+    <p class="notice project-completed-note" data-if="project.completed">모듈이나 작업을 추가하려면 프로젝트를 다시 열어 주세요. 기존 작업과 협업 기록은 계속 볼 수 있습니다.</p>
+    <section data-if="activeProject">
+      <ul class="dashboard-metrics" aria-label="작업 요약">
+        <li data-each="metrics">
+          <a class="summary-card dashboard-metric" href="/projects/1/tasks" data-href="row.url" data-palette="row.code">
+            <span class="summary-card-label" data-text="row.label">전체 작업</span>
+            <strong class="summary-card-value" data-text="row.count">4</strong>
+            <div class="metric-progress" data-if="row.hasProgress">
+              <progress class="color-progress" data-value="row.progressValue" data-max="progressMax" data-label="row.progressLabel" value="1" max="4"></progress>
+              <small data-text="row.progressLabel">전체 작업 중 1건 완료</small>
+            </div>
+          </a>
+        </li>
+      </ul>
+      <div class="dashboard-grid">
+        <div class="dashboard-column">
+          <section class="panel dashboard-panel deadline-panel" data-variant="OVERDUE">
+            <header><h2>지연 작업</h2><a href="/projects/1/tasks?due=overdue" data-href="overdueUrl" aria-label="지연 작업 전체 보기">전체 보기</a></header>
+            <ul class="dashboard-rows" data-if="hasOverdue">
+              <li data-each="overdueTasks">
+                <a class="entity-row" href="/projects/1/tasks/11" data-href="row.url">
+                  <span><strong data-text="row.title">로그인 폼 검토</strong><small data-text="row.moduleName">계정</small></span>
+                  <span class="row-aside deadline-label" data-text="row.detailLabel">2026-12-01</span>
+                </a>
+              </li>
+            </ul>
+            <p class="dashboard-empty" data-if="noOverdue">지연된 작업이 없습니다.</p>
+          </section>
+          <section class="panel dashboard-panel deadline-panel" data-variant="DUE_SOON">
+            <header><h2>7일 내 마감</h2><a href="/projects/1/tasks?due=soon" data-href="dueSoonUrl" aria-label="7일 내 마감 작업 전체 보기">전체 보기</a></header>
+            <ul class="dashboard-rows" data-if="hasDueSoon">
+              <li data-each="dueSoonTasks">
+                <a class="entity-row" href="/projects/1/tasks/11" data-href="row.url">
+                  <span><strong data-text="row.title">로그인 폼 검토</strong><small data-text="row.moduleName">계정</small></span>
+                  <span class="row-aside deadline-label" data-text="row.detailLabel">2026-12-04</span>
+                </a>
+              </li>
+            </ul>
+            <p class="dashboard-empty" data-if="noDueSoon">7일 내 마감하는 작업이 없습니다.</p>
+          </section>
+          <section class="panel dashboard-panel">
+            <header><h2>최근 변경</h2></header>
+            <ul id="dashboard-recent" class="dashboard-rows" data-if="hasActivity">
+              <li data-each="recentActivity">
+                <a class="entity-row" href="/projects/1/tasks/11" data-href="row.url">
+                  <span><strong data-text="row.title">로그인 폼 검토</strong><small data-text="row.moduleName">계정</small></span>
+                  <span class="row-aside" data-text="row.detailLabel">진행 중</span>
+                </a>
+              </li>
+            </ul>
+            <button type="button" class="recent-toggle" aria-controls="dashboard-recent" aria-expanded="false" hidden></button>
+            <p class="dashboard-empty" data-if="noActivity">기록된 변경이 없습니다.</p>
+          </section>
+        </div>
+        <div class="dashboard-column">
+          <section class="panel dashboard-panel">
+            <header><h2>상태별 진행</h2><a href="/projects/1/tasks" data-href="project.tasksUrl">작업 목록</a></header>
+            <ul class="dashboard-rows">
+              <li data-each="statusRows">
+                <a class="entity-row state-row" href="/projects/1/tasks?status=TODO" data-href="row.url" data-palette="row.code">
+                  <span class="state-label" data-text="row.label">할 일</span>
+                  <progress class="color-progress" data-value="row.count" data-max="progressMax" data-label="row.label" value="1" max="4"></progress>
+                  <strong data-text="row.count">1</strong>
+                </a>
+              </li>
+            </ul>
+            <p class="dashboard-empty" data-if="noTasks">등록된 작업이 없습니다. <a data-if="activeProject" href="/projects/1/modules" data-href="project.modulesUrl">모듈 목록 보기</a></p>
+          </section>
+          <section class="panel dashboard-panel">
+            <header><h2>모듈 현황</h2><a href="/projects/1/modules" data-href="project.modulesUrl">모듈 전체</a></header>
+            <ul class="dashboard-rows" data-if="hasModules">
+              <li data-each="moduleRows">
+                <a class="entity-row" href="/projects/1/modules/11" data-href="row.url">
+                  <span><strong data-text="row.name">계정</strong><small data-text="row.leadLabel">책임자 최승호</small></span>
+                  <span class="row-aside dashboard-count" data-text="row.openLabel">미완료 2건</span>
+                </a>
+              </li>
+            </ul>
+            <p class="dashboard-empty" data-if="noModules">등록된 모듈이 없습니다. <a data-if="canAddModule" href="/projects/1/modules/new" data-href="project.newModuleUrl">모듈 추가</a></p>
+          </section>
+          <section class="panel dashboard-panel">
+            <header><h2>책임자별 미완료</h2></header>
+            <ul class="dashboard-rows" data-if="hasOwners">
+              <li data-each="ownerRows">
+                <a class="entity-row" href="/projects/1/tasks?ownerId=1" data-href="row.url">
+                  <span data-text="row.name">최승호</span><strong data-text="row.countLabel">2건</strong>
+                </a>
+              </li>
+            </ul>
+            <p class="dashboard-empty" data-if="noOwners">담당자가 배정된 미완료 작업이 없습니다.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

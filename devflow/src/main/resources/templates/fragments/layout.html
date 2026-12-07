@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head data-preview-fragment="head">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevFlow</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/devflow.css" th:href="@{/css/devflow.css}">
+</head>
+<body>
+<section class="account-art" data-preview-fragment="accountArt" th:fragment="accountArt(page)">
+  <a class="brand" href="/login" th:href="@{/login}"><span class="brand-mark" aria-hidden="true">↗</span>DevFlow</a>
+  <div class="account-story" data-account-story="login" th:if="${page == 'login'}">
+    <p class="account-headline">팀의 흐름을<br><strong>한눈에.</strong></p>
+    <p class="account-description">프로젝트와 모듈의 작업을 정리하고,<br>함께 완료까지 나아가세요.</p>
+  </div>
+  <div class="account-story" data-account-story="signup" th:if="${page == 'signup'}">
+    <p class="account-headline">DevFlow<br><strong>시작하기.</strong></p>
+    <p class="account-description">계정을 만든 뒤 프로젝트에 참여하세요.</p>
+  </div>
+</section>
+<aside class="sidebar" data-preview-fragment="sidebar">
+  <a class="brand" href="/my/tasks"><span class="brand-mark" aria-hidden="true">↗</span>DevFlow</a>
+  <p class="nav-label">WORKSPACE</p>
+  <nav aria-label="워크스페이스">
+    <a href="/my/tasks" data-nav="my-tasks" aria-current="page"><span class="nav-icon nav-icon-tasks" aria-hidden="true"></span>내 작업</a>
+    <a href="/projects" data-nav="projects"><span class="nav-icon nav-icon-projects" aria-hidden="true"></span>프로젝트</a>
+    <a href="/notifications"><span class="nav-icon nav-icon-notifications" aria-hidden="true"></span>알림</a>
+    <!-- admin-navigation -->
+  </nav>
+  <section class="sidebar-project" data-if="project">
+    <p class="nav-label" data-text="project.code">DF-001</p>
+    <nav aria-label="현재 프로젝트">
+      <a href="/projects/1" data-href="project.url" data-current="dashboardCurrent">대시보드</a>
+      <a href="/projects/1/modules" data-href="project.modulesUrl" data-current="modulesCurrent">모듈</a>
+      <a href="/projects/1/tasks" data-href="project.tasksUrl" data-current="tasksCurrent">작업</a>
+    </nav>
+  </section>
+</aside>
+<header class="toolbar" data-preview-fragment="toolbar">
+  <div class="toolbar-context">
+    <details class="dropdown project-menu">
+      <summary><span class="sr-only">프로젝트 전환: </span><span data-current-project>모든 프로젝트</span></summary>
+      <ul>
+        <li><a href="/my/tasks">모든 프로젝트</a></li>
+        <li><a href="/my/tasks?projectId=1">플랫폼 · 매니저</a></li>
+      </ul>
+    </details>
+  </div>
+  <div class="header-search">
+    <form class="global-form" role="search" method="get" action="/search/tasks">
+      <label class="sr-only" for="global-query">전역 작업 검색</label>
+      <button aria-label="검색 결과 전체 보기"><span class="search-icon" aria-hidden="true"></span></button>
+      <input id="global-query" name="q" type="search" placeholder="전체 작업 검색" autocomplete="off" aria-controls="global-matches">
+    </form>
+    <div id="global-matches" class="suggestions" data-global-results hidden></div>
+    <p class="sr-only" data-global-search-status role="status" aria-atomic="true"></p>
+  </div>
+  <div class="toolbar-actions">
+    <a class="toolbar-notifications" href="/notifications">
+      알림<span class="notification-indicator" aria-hidden="true"></span>
+      <span class="sr-only unread-count"> 읽지 않은 알림 2개</span>
+    </a>
+    <details class="dropdown user-menu">
+      <summary><span class="profile-avatar" aria-hidden="true">최</span><span class="sr-only">계정 메뉴</span></summary>
+      <ul>
+        <li><a href="/account/settings">계정 설정</a></li>
+        <li><form action="/logout" method="post"><button type="submit">로그아웃</button></form></li>
+      </ul>
+    </details>
+  </div>
+</header>
+<table hidden><thead><tr>
+  <th scope="col" role="columnheader" data-preview-fragment="taskSortColumn">
+    <span class="mobile-column-title">열 이름</span>
+    <a class="column-sort">
+      <span class="column-label">열 이름</span>
+      <span class="sort-arrow" aria-hidden="true">↕</span>
+      <span class="sr-only sort-action"> 오름차순 정렬</span>
+    </a>
+  </th>
+</tr></thead></table>
+<script data-preview-fragment="script" src="/js/devflow.js" defer></script>
+</body>
+</html>
+
+<details class="dropdown inbox-menu" data-preview-fragment="inbox"><summary class="toolbar-notifications">알림<span class="notification-indicator" aria-hidden="true"></span><span class="sr-only" data-text="countLabel"></span></summary>
+<div class="inbox-pop"><strong>최근 알림</strong><div class="channel-switch" data-if="admin" role="group" aria-label="알림 종류"><button type="button" data-channel="management" aria-pressed="true" data-text="managementLabel"></button><button type="button" data-channel="work" aria-pressed="false" data-text="workLabel"></button></div>
+<div data-channel-panel data-each="channels" data-hidden="row.hidden"><form class="inbox-line" data-accent="row.unread" method="post" data-action="row.action" data-each="row.latest">
+  <button data-label="row.label">
+    <span class="event-kind" data-text="row.kind"></span>
+    <span class="event-text">
+      <strong data-text="row.title"></strong><span class="event-summary" data-text="row.subject"></span>
+      <small data-if="row.reason" data-text="row.reason"></small>
+      <small class="event-meta"><span class="event-read" data-text="row.state"></span><span data-if="row.project" data-text="row.project"></span><span data-text="row.time"></span></small>
+    </span>
+  </button>
+</form>
+<p data-if="row.empty">받은 알림이 없습니다.</p><a data-href="row.url">전체 알림 보기 →</a></div></div></details>

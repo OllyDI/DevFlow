@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ko"><head><title>계정 영구 삭제 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content project-content personal-page">
+    <header class="page-heading"><h1>계정 영구 삭제</h1></header>
+    <a href="/account/settings">내 계정으로 돌아가기</a><section class="panel personal-panel"><header><h2 data-text="heading"></h2></header><div class="personal-row" data-each="blockers"><div><h3 data-text="row.name"></h3><p data-text="row.reason"></p></div><a data-if="row.url" data-href="row.url">프로젝트 보기</a></div><form class="project-form deletion-form" method="post" action="/account/deletion" data-if="allowed" data-confirm="계정과 로그인 정보가 삭제되면 복구할 수 없습니다."><p>모든 세션이 종료되며 기존 업무 기록에는 ‘탈퇴한 사용자’로 표시됩니다.</p><label for="delete-password">현재 비밀번호</label><input id="delete-password" type="password" name="password" autocomplete="current-password" required data-invalid="passwordError"><p id="password-error" class="field-error" role="alert" data-if="passwordError" data-text="passwordError"></p><button class="danger-button">계정 영구 삭제</button></form></section>
+  </main>
+  <script data-preview-slot="script"></script>
+</body></html>

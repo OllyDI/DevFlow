@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head><title>모듈 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content project-content">
+    <nav class="breadcrumbs" aria-label="현재 위치">
+      <a href="/projects">프로젝트</a>
+      <a href="/projects/1" data-href="project.url" data-text="project.code">DF-001</a>
+      <span aria-current="page" data-text="sectionLabel">대시보드</span>
+    </nav>
+    <header class="entity-heading">
+      <div class="page-heading"><h1>프로젝트 모듈</h1><p class="muted">업무 영역별 책임자와 작업 현황을 확인합니다.</p></div>
+      <a class="entity-button primary" data-if="canAddInList" href="/projects/1/modules/new" data-href="project.newModuleUrl">모듈 추가</a>
+    </header>
+    <nav class="entity-tabs" aria-label="모듈 보관 상태">
+      <a href="/projects/1/modules" data-href="listUrl" data-current="activeView">모듈</a>
+      <a href="/projects/1/modules?archived=true" data-href="archivedUrl" data-current="archived">보관됨</a>
+    </nav>
+    <ul class="entity-grid catalog-grid" data-if="hasModules">
+      <li class="panel entity-card catalog-card" data-each="modules">
+        <div class="entity-topline">
+          <h2 data-text="row.name">계정</h2>
+          <span class="entity-badge" data-if="row.effectiveArchived">보관됨</span>
+          <span class="state-label" data-variant="DONE" data-if="row.allTasksDone">작업 완료</span>
+        </div>
+        <p class="muted module-description" data-text="row.description">인증, 세션, 계정 접근 흐름</p>
+        <span class="entity-badge module-owner" data-accent="row.hasLead" data-text="row.leadLabel">책임자 최승호</span>
+        <div class="module-card-progress" data-variant="TOTAL">
+          <div class="module-progress-heading">
+            <span data-text="row.completionLabel">전체 3건 중 1건 완료</span>
+            <strong data-text="row.completionPercentLabel">33%</strong>
+          </div>
+          <progress class="color-progress" data-value="row.completedCount" data-max="row.progressMax" data-label="row.completionLabel" value="1" max="3"></progress>
+        </div>
+        <p class="module-card-stats">
+          <span data-variant="IN_PROGRESS" data-text="row.inProgressLabel">진행 중 1건</span>
+          <span data-variant="IN_REVIEW" data-text="row.inReviewLabel">검토 중 0건</span>
+        </p>
+        <a class="catalog-card-footer module-card-link" href="/projects/1/modules/11" data-href="row.url" data-label="row.detailLinkLabel">모듈 상세 보기 <span aria-hidden="true">→</span></a>
+      </li>
+    </ul>
+    <section class="panel empty" data-if="noModules">
+      <h2 data-text="emptyTitle">아직 등록된 모듈이 없습니다</h2>
+      <p data-if="memberEmpty">프로젝트 매니저가 모듈을 구성하면 여기에서 확인할 수 있습니다.</p>
+      <a data-if="canAddInList" href="/projects/1/modules/new" data-href="project.newModuleUrl">첫 모듈 추가</a>
+    </section>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

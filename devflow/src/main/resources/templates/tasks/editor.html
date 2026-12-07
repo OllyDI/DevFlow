@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+<head><title>작업 작성 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content project-content">
+    <nav class="breadcrumbs" aria-label="현재 위치">
+      <a href="/projects">프로젝트</a>
+      <a href="/projects/1" data-href="project.url" data-text="project.code">DF-001</a>
+      <a href="/projects/1/tasks" data-href="listUrl" data-if="editing">작업</a>
+      <a href="/projects/1/modules" data-href="project.modulesUrl" data-if="creating">모듈</a>
+      <span aria-current="page" data-text="breadcrumb">작업 상세</span>
+    </nav>
+    <header class="page-heading">
+      <h1 data-text="editorTitle">작업 등록</h1>
+      <div data-if="creating">
+        <p class="entity-meta">모듈 <strong class="entity-badge badge-accent" data-text="registrationModuleName">계정</strong></p>
+        <p class="field-error" data-if="moduleIdError" data-text="moduleIdError">등록할 모듈을 확인해 주세요.</p>
+      </div>
+    </header>
+    <p class="notice project-notice" role="status" data-if="successMessage" data-text="successMessage">저장했습니다.</p>
+    <p class="notice error project-notice" role="alert" data-if="formError" data-text="formError">입력 내용을 확인해 주세요.</p>
+    <section class="panel task-conflict" aria-labelledby="task-conflict-title" data-if="hasConflict">
+      <header class="task-panel-heading"><h2 id="task-conflict-title">최신 저장 내용과 비교</h2><a href="/projects/1/tasks/11/edit" data-href="formAction">최신값으로 다시 열기</a></header>
+      <dl data-each="comparison">
+        <dt data-text="row.label">제목</dt>
+        <dd><span>최신 저장 내용</span><p data-text="row.latest">로그인 수정</p></dd>
+        <dd><span>내 제출 내용</span><p data-text="row.mine">로그인 검토</p></dd>
+      </dl>
+    </section>
+    <form class="panel editor-shell project-form editor-form" method="post" action="/projects/1/tasks" data-action="formAction">
+      <div data-if="editing" hidden><input type="hidden" name="version" data-value="taskVersion"></div>
+      <div data-if="creating" hidden>
+        <input type="hidden" name="creationRequestKey" data-value="creationRequestKey">
+        <input type="hidden" name="moduleId" data-value="values.moduleId">
+      </div>
+      <section class="editor-section" aria-labelledby="task-main-heading">
+        <header class="editor-section-heading"><h2 id="task-main-heading">기본 정보</h2><span class="status-pill" data-palette="status" data-text="statusLabel">할 일</span></header>
+        <div class="editor-fields">
+          <div class="field">
+            <label for="task-title">제목 <span class="muted">(필수)</span></label>
+            <input id="task-title" name="title" required maxlength="120" data-value="values.title" data-invalid="titleError">
+            <p class="field-error" id="title-error" data-if="titleError" data-text="titleError">입력값을 확인해 주세요.</p>
+          </div>
+          <div class="field">
+            <label for="task-description">설명</label>
+            <textarea id="task-description" name="description" rows="5" maxlength="10000" data-text="values.description" data-invalid="descriptionError"></textarea>
+            <p class="field-error" id="description-error" data-if="descriptionError" data-text="descriptionError">입력값을 확인해 주세요.</p>
+          </div>
+        </div>
+      </section>
+      <div class="task-editor-options">
+        <section class="editor-section editor-section-schedule" aria-labelledby="task-schedule-heading">
+          <header class="editor-section-heading"><h2 id="task-schedule-heading">분류와 일정</h2></header>
+          <div class="editor-fields">
+            <div class="field" data-if="canChooseModule">
+              <label for="task-moduleId">모듈</label>
+              <select id="task-moduleId" name="moduleId" data-invalid="moduleIdError">
+                <option data-each="moduleOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">옵션</option>
+              </select>
+              <p class="field-error" id="moduleId-error" data-if="moduleIdError" data-text="moduleIdError">입력값을 확인해 주세요.</p>
+            </div>
+            <div class="field" data-if="hasFixedModule">
+              <strong class="editor-field-label">모듈</strong>
+              <p class="editor-field-value" data-text="fixedModuleName">계정</p>
+            </div>
+            <div class="task-form-grid">
+              <div class="field">
+                <label for="task-type">종류</label>
+                <select id="task-type" name="type" data-invalid="typeError">
+                  <option data-each="typeOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">옵션</option>
+                </select>
+                <p class="field-error" id="type-error" data-if="typeError" data-text="typeError">입력값을 확인해 주세요.</p>
+              </div>
+              <div class="field">
+                <label for="task-priority">우선순위</label>
+                <select id="task-priority" name="priority" data-invalid="priorityError">
+                  <option data-each="priorityOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">옵션</option>
+                </select>
+                <p class="field-error" id="priority-error" data-if="priorityError" data-text="priorityError">입력값을 확인해 주세요.</p>
+              </div>
+              <div class="field">
+                <label for="task-startDate">시작일</label>
+                <input id="task-startDate" type="date" name="startDate" data-value="values.startDate" data-invalid="startDateError">
+                <p class="field-error" id="startDate-error" data-if="startDateError" data-text="startDateError">입력값을 확인해 주세요.</p>
+              </div>
+              <div class="field">
+                <label for="task-dueDate">마감일</label>
+                <input id="task-dueDate" type="date" name="dueDate" data-value="values.dueDate" data-invalid="dueDateError">
+                <p class="field-error" id="dueDate-error" data-if="dueDateError" data-text="dueDateError">입력값을 확인해 주세요.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="editor-section editor-section-people" aria-labelledby="task-assignment-heading" data-task-assignment>
+          <header class="editor-section-heading"><h2 id="task-assignment-heading">담당과 레이블</h2></header>
+          <div class="editor-fields">
+            <div class="field" data-if="canSetPeople">
+              <label for="task-ownerId">책임자</label>
+              <select id="task-ownerId" name="ownerId" data-invalid="ownerIdError">
+                <option data-each="ownerOptions" data-value="row.value" data-selected="row.selected" data-text="row.label">옵션</option>
+              </select>
+              <p class="field-error" id="ownerId-error" data-if="ownerIdError" data-text="ownerIdError">입력값을 확인해 주세요.</p>
+            </div>
+            <fieldset class="task-checks" data-if="canSetPeople" data-invalid="participantIdsError">
+              <legend>참여자</legend>
+              <div class="task-choice-list">
+                <label class="task-choice" data-each="participantOptions" data-hidden="row.excluded"><input type="checkbox" name="participantIds" data-value="row.value" data-checked="row.selected"><span data-text="row.label">박준호</span></label>
+              </div>
+              <p class="muted task-participants-empty" data-task-participants-empty data-hidden="hasParticipantOptions">선택할 수 있는 참여자가 없습니다.</p>
+              <p class="field-error" id="participantIds-error" data-if="participantIdsError" data-text="participantIdsError">입력값을 확인해 주세요.</p>
+            </fieldset>
+            <p class="editor-field-value" data-if="fixedPeople" data-text="peopleSummary">책임자 최승호 · 참여자 미지정</p>
+            <fieldset class="task-checks" data-invalid="labelIdsError">
+              <legend>레이블</legend>
+              <div class="task-choice-list">
+                <label class="task-choice" data-each="labelOptions"><input type="checkbox" name="labelIds" data-value="row.value" data-checked="row.selected"><span data-text="row.label">접근성</span></label>
+              </div>
+              <p class="field-error" id="labelIds-error" data-if="labelIdsError" data-text="labelIdsError">입력값을 확인해 주세요.</p>
+            </fieldset>
+          </div>
+        </section>
+      </div>
+      <footer class="editor-footer"><a class="entity-button" href="/projects/1/tasks" data-href="cancelUrl">취소</a><button class="primary" type="submit" data-text="submitLabel">작업 등록</button></footer>
+    </form>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

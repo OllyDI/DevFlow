@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head><title>프로젝트 참여 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content project-content participation">
+    <nav class="breadcrumbs" aria-label="현재 위치">
+      <a href="/projects">프로젝트</a>
+      <a data-href="project.url" data-text="project.name">플랫폼</a>
+      <span aria-current="page">참여자 관리</span>
+    </nav>
+    <header class="entity-heading">
+      <div class="page-heading">
+        <h1>참여자 관리</h1>
+        <p class="entity-meta"><span data-text="project.name">플랫폼</span><span class="entity-code" data-text="project.code">DF-001</span></p>
+      </div>
+      <a class="entity-button primary" id="open-invite" data-href="inviteFormUrl" aria-haspopup="dialog" data-if="canInvite">프로젝트 초대</a>
+    </header>
+    <p class="notice" role="status" data-if="successMessage" data-text="successMessage">처리했습니다.</p>
+    <div class="people-board">
+      <section class="panel member-panel pending-panel" aria-labelledby="pending-title">
+        <header><h2 id="pending-title">승인 대기</h2><span class="entity-badge" data-text="pendingCount">1건</span></header>
+        <div class="member-row" data-each="pending">
+          <div><h3 data-text="row.name">김서현</h3><small data-text="row.date">신청일</small></div>
+          <div class="entity-actions" data-if="row.canReview">
+            <form method="post" data-confirm="승인하면 이 프로젝트에 참여할 수 있습니다." data-action="row.approve"><button class="primary" data-label="row.approveLabel">승인</button></form>
+            <form method="post" data-confirm="거절하면 이 신청이 종료됩니다. 신청자는 다시 신청할 수 있습니다." data-action="row.reject"><button data-label="row.rejectLabel">거절</button></form>
+          </div>
+        </div>
+        <p class="muted" data-if="noPending">검토할 신청이 없습니다.</p>
+      </section>
+      <section class="panel member-panel roster-panel" aria-labelledby="roster-title">
+        <header><h2 id="roster-title">현재 참여자</h2><span class="entity-badge" data-text="memberCount">3명</span></header>
+        <div class="member-row roster-row" data-each="members">
+          <div class="roster-person">
+            <span class="person-initial" data-accent="row.isManager" aria-hidden="true" data-text="row.initial">박</span>
+            <div class="person-info">
+              <div class="person-name"><h3 data-text="row.name">박준호</h3><span class="manager-role" data-if="row.isManager">매니저</span></div>
+              <p class="person-modules" data-if="row.leads"><span data-text="row.leads">공통</span> 모듈 담당</p>
+            </div>
+          </div>
+          <a class="member-end" data-if="row.canEnd" data-href="row.end" data-label="row.endLabel">업무 인계·해제</a>
+        </div>
+      </section>
+        <details class="panel invite-ledger" data-open="expandInvites">
+          <summary>발급한 초대 링크 <span class="muted" data-text="inviteCount">1건</span></summary>
+          <p class="muted" data-if="noInvites">아직 발급한 초대가 없습니다.</p>
+          <div class="member-row invite-row" data-each="invites">
+            <div><strong data-text="row.email">name@example.com</strong><small data-text="row.expiry">만료일</small></div>
+            <div class="invite-row-actions">
+              <span class="state-label" data-palette="row.tone" data-text="row.state">발급</span>
+              <form method="post" data-confirm="취소하면 이미 전달한 초대 링크도 사용할 수 없습니다." data-if="row.canRevoke" data-action="row.revoke"><button data-label="row.revokeLabel">초대 취소</button></form>
+            </div>
+          </div>
+        </details>
+    </div>
+    <dialog class="invite-dialog" aria-labelledby="invite-dialog-title" data-if="canInvite" data-open="inviteDialogOpen">
+      <header><h2 id="invite-dialog-title">프로젝트 초대</h2><a data-close-invite data-href="project.membersUrl">닫기</a></header>
+        <form class="project-form" method="post" data-action="inviteAction" data-if="showInviteForm">
+          <div class="field">
+            <label for="invite-email">받을 사람의 이메일</label>
+            <input id="invite-email" name="email" type="email" required placeholder="name@example.com" data-value="email" data-invalid="inviteEmailError">
+            <p id="inviteEmail-error" class="field-error" role="alert" data-if="inviteEmailError" data-text="inviteEmailError">이메일을 확인해 주세요.</p>
+          </div>
+          <p class="muted">가입 전에도 초대할 수 있습니다. 받은 사람은 이 이메일로 로그인한 뒤 7일 안에 수락할 수 있습니다.</p>
+          <button class="primary">초대 링크 발급</button>
+        </form>
+    <section class="notice invitation-issued" data-if="issued" aria-label="발급한 초대 링크">
+      <strong>초대 링크를 발급했습니다</strong>
+      <label>이 화면을 나가기 전에 링크를 복사해 전달하세요.<input id="issued-invite-link" data-value="issued" readonly></label>
+      <button type="button" data-copy-invitation hidden>링크 복사</button>
+      <span class="muted" role="status" data-copy-result></span>
+    </section>
+    </dialog>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

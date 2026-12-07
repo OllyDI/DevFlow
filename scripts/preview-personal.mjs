@@ -83,7 +83,7 @@ export function createPersonal({ projects, modules, tasks, people, memberships, 
         const fields=new URLSearchParams(raw);
         if(profileEdit[1]==='name'){
           model.draftName=(fields.get('name')||'').trim();
-          if(!model.draftName || model.draftName.length>100)model.nameError='이름을 1~100자로 입력하세요.';
+          if(!model.draftName || model.draftName.length>30)model.nameError='이름을 1~30자로 입력하세요.';
           else {
             auth.rename(account.email,model.draftName);
             people.set(user,model.draftName);

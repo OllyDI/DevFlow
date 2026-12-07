@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head><title>프로젝트 참여 · DevFlow</title></head>
+<body class="workspace">
+  <a class="skip" href="#main">본문으로 이동</a>
+  <aside data-preview-slot="sidebar"></aside>
+  <header data-preview-slot="toolbar"></header>
+  <main id="main" tabindex="-1" class="content project-content participation">
+    <nav class="breadcrumbs" aria-label="현재 위치"><a href="/projects">프로젝트</a><a data-if="project" data-href="project.url" data-text="project.name">플랫폼</a><span aria-current="page" data-text="pageTitle">참여 신청</span></nav>
+    <header class="entity-heading"><div class="page-heading"><h1 data-text="pageTitle">프로젝트 참여</h1><p class="muted" data-text="intro">참여할 프로젝트를 선택하세요.</p></div></header>
+    <p class="notice" role="status" data-if="successMessage" data-text="successMessage">처리했습니다.</p>
+    <p class="notice error" role="alert" data-if="error" data-text="error">입력을 확인해 주세요.</p>
+    <nav class="entity-tabs" aria-label="참여 신청"><a href="/project-join-requests/new" data-current="newView">신청 가능한 프로젝트</a><a href="/project-join-requests" data-current="historyView">내 신청 내역</a></nav>
+    <label class="join-find" hidden>프로젝트 검색<input type="search" placeholder="프로젝트명, 코드 또는 매니저"></label>
+    <p class="join-match" role="status" hidden></p>
+    <ul class="join-grid entity-grid catalog-grid" data-if="hasAvailable">
+      <li class="panel enroll-card" data-each="available">
+        <div class="enroll-body"><div class="enroll-name"><h2 data-text="row.name">플랫폼</h2><span class="entity-code" data-text="row.code">DF-001</span></div><p class="enroll-description" data-text="row.description"></p><dl class="enroll-facts"><div><dt>매니저</dt><dd data-text="row.managers"></dd></div><div><dt>현재 인원</dt><dd data-text="row.memberCount"></dd></div></dl></div>
+        <footer><div class="enroll-date"><span>프로젝트 기간</span><strong data-text="row.periodLabel"></strong></div><form method="post" data-confirm="매니저에게 참여 신청을 보냅니다. 승인 전에는 내 신청 내역에서 취소할 수 있습니다." data-action="row.action"><button class="primary" type="submit" data-label="row.applyLabel">참여 신청</button></form></footer>
+      </li>
+    </ul>
+    <section class="request-ledger" data-if="historyView">
+      <h2 class="sr-only">신청 기록</h2>
+      <div class="join-grid entity-grid catalog-grid"><article class="panel enroll-card" data-each="records">
+        <div class="enroll-body"><div class="enroll-heading"><div class="enroll-name"><h2 data-text="row.name">플랫폼</h2><span class="entity-code" data-text="row.code">DF-001</span></div><span class="state-label" data-palette="row.tone" data-text="row.state"></span></div><p class="enroll-description" data-text="row.description"></p><dl class="enroll-facts"><div><dt>매니저</dt><dd data-text="row.managers"></dd></div><div><dt>현재 인원</dt><dd data-text="row.memberCount"></dd></div></dl></div>
+        <footer><div class="enroll-date"><span>신청일</span><strong data-text="row.date"></strong></div><a class="entity-button" data-if="row.canOpen" data-href="row.dashboard">프로젝트 열기</a>
+        <form method="post" data-confirm="매니저에게 새 참여 신청을 보냅니다." data-if="row.canRetry" data-action="row.action"><button data-label="row.retryLabel">다시 신청</button></form>
+        <form method="post" data-confirm="승인 대기 목록에서 빠지며 취소 기록은 남습니다." data-if="row.canCancel" data-action="row.cancel"><button data-label="row.cancelLabel">신청 취소</button></form></footer>
+      </article></div>
+      <div class="member-empty" data-if="noRecords"><p>아직 신청 내역이 없습니다.</p><a href="/project-join-requests/new">신청 가능한 프로젝트 보기</a></div>
+    </section>
+    <section class="panel empty" data-if="noAvailable"><h2>신청 가능한 프로젝트가 없습니다</h2><p>대기 중인 신청은 내 신청 내역에서 확인하세요. 초대받았다면 받은 링크로 참여할 수 있습니다.</p><a href="/project-join-requests">내 신청 내역</a></section>
+  </main>
+  <script data-preview-slot="script"></script>
+</body>
+</html>

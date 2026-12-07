@@ -1,0 +1,6 @@
+# Local backups and UI revision snapshots
+*.[bB][aA][kK]
+* - [bB][aA][kK]
+* - [bB][aA][kK].*
+/.ui-revisions/
+/devflow.zip

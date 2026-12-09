@@ -19,7 +19,7 @@
     <p class="account-description">계정을 만든 뒤 프로젝트에 참여하세요.</p>
   </div>
 </section>
-<aside class="sidebar" data-preview-fragment="sidebar">
+<aside class="sidebar" data-preview-fragment="sidebar" th:fragment="sidebar">
   <a class="brand" href="/my/tasks"><span class="brand-mark" aria-hidden="true">↗</span>DevFlow</a>
   <p class="nav-label">WORKSPACE</p>
   <nav aria-label="워크스페이스">
@@ -37,7 +37,7 @@
     </nav>
   </section>
 </aside>
-<header class="toolbar" data-preview-fragment="toolbar">
+<header class="toolbar" data-preview-fragment="toolbar" th:fragment="toolbar">
   <div class="toolbar-context">
     <details class="dropdown project-menu">
       <summary><span class="sr-only">프로젝트 전환: </span><span data-current-project>모든 프로젝트</span></summary>
@@ -65,7 +65,7 @@
       <summary><span class="profile-avatar" aria-hidden="true">최</span><span class="sr-only">계정 메뉴</span></summary>
       <ul>
         <li><a href="/account/settings">계정 설정</a></li>
-        <li><form action="/logout" method="post"><button type="submit">로그아웃</button></form></li>
+        <li><form action="/logout" th:action="@{/logout}" method="post"><button type="submit">로그아웃</button></form></li>
       </ul>
     </details>
   </div>

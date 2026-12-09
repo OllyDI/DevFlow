@@ -39,7 +39,7 @@ public class AccountController {
         return "account/signup";
     }
 
-    @PostMapping("signup")
+    @PostMapping("/signup")
     public ModelAndView signup(@Validated @ModelAttribute("signupForm") SignupForm signupForm, BindingResult bindingResult, RedirectAttributes redirectAttributes) {
 
         if (signupForm.getPassword() != null && signupForm.getPasswordConfirmation() != null) {

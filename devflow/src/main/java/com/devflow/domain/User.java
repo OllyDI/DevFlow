@@ -26,10 +26,12 @@ public class User {
     @Column(name = "display_name", nullable = false, length = 80)
     private String displayName;
 
+    @Getter
     @Enumerated(EnumType.STRING)
     @Column(name = "global_role", nullable = false, length = 16)
     private GlobalRole globalRole;
 
+    @Getter
     @Enumerated(EnumType.STRING)
     @Column(name = "account_status", nullable = false, length = 16)
     private AccountStatus accountStatus;
@@ -73,4 +75,5 @@ public class User {
     public enum AccountStatus {
         ACTIVE, INACTIVE, DELETED
     }
+
 }

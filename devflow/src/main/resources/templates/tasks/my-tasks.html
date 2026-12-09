@@ -1,10 +1,14 @@
 <!doctype html>
-<html lang="ko">
-<head><title>내 작업 · DevFlow</title></head>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <title>내 작업 · DevFlow</title>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="/css/devflow.css" th:href="@{/css/devflow.css}">
+</head>
 <body class="workspace">
   <a class="skip" href="#main">본문으로 이동</a>
-  <aside data-preview-slot="sidebar"></aside>
-  <header data-preview-slot="toolbar"></header>
+  <aside data-preview-slot="sidebar" th:replace="~{fragments/layout :: sidebar}"></aside>
+  <header data-preview-slot="toolbar" th:replace="~{fragments/layout :: toolbar}"></header>
   <main id="main" tabindex="-1" class="content">
     <div class="page-heading">
       <h1>내 작업</h1>

@@ -23,7 +23,7 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                     .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                    .requestMatchers("/signup", "/css/**", "/js/**", "/favicon.svg")
+                    .requestMatchers("/login", "/signup", "/css/**", "/js/**", "/favicon.svg")
                     .permitAll()
                     .anyRequest().authenticated()
                 )
@@ -33,6 +33,11 @@ public class SecurityConfig {
                     .usernameParameter("email")
                     .defaultSuccessUrl("/my/tasks", false)
                     .permitAll()
+                    .failureHandler((request, response, exception) -> {
+                        String email = request.getParameter("email");
+                        request.getSession().setAttribute("failedEmail", email);
+                        response.sendRedirect(request.getContextPath() + "/login?error");
+                    })
                 )
                 // 명세서 로그아웃 응답 처리
                 .logout(logout -> logout

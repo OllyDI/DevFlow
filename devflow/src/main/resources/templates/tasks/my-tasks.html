@@ -21,7 +21,11 @@
       <div class="summary-card" data-variant="DUE_SOON"><dt class="summary-card-label">7일 내 마감</dt><dd class="summary-card-value" data-count="dueSoon">0</dd></div>
     </dl>
     <p class="notice" role="status"></p>
-    <div class="panel work-panel">
+    <section class="panel empty" th:unless="${hasProjects}">
+      <h2>아직 참여 중인 프로젝트가 없습니다.</h2>
+    </section>
+
+    <div class="panel work-panel" th:if="${hasProjects}">
       <form class="my-task-find" action="/my/tasks" method="get" data-task-live-search><label for="task-query">내 작업 검색</label><input id="task-query" name="q" type="search" placeholder="내 작업 검색"><button type="button" class="filter-toggle" aria-controls="work-filters" aria-expanded="true" hidden>
             <span class="filter-icon" aria-hidden="true"></span>필터
           </button></form>
@@ -83,29 +87,29 @@
         <div class="filter-actions"><a href="/my/tasks">초기화</a><button class="primary" type="submit">적용</button></div>
       </form>
       <div data-task-search-results>
-      <section class="empty" data-state="empty" th:unless="${tempProjects}">
+      <section class="empty" data-state="empty">
         <h2>아직 배정된 작업이 없습니다</h2>
         <p>프로젝트에 참여하거나 프로젝트 작업 목록에서 나를 지정할 수 있습니다.</p>
         <a href="/project-join-requests/new">프로젝트 참여 신청</a>
         <a href="/projects">프로젝트 열기</a>
       </section>
-      <section class="empty" data-state="no-results" th:if="${tempProjects}">
+      <section class="empty" data-state="no-results">
         <h2>조건에 맞는 작업이 없습니다</h2>
         <p>필터를 바꾸거나 초기화해 주세요.</p>
         <a href="/my/tasks">필터 초기화</a>
       </section>
-      <section class="empty" data-state="error" th:if="${tempProjects}">
+      <section class="empty" data-state="error">
         <h2>작업을 불러오지 못했습니다</h2>
         <a href="/my/tasks">다시 시도</a>
       </section>
-      <section class="empty" data-state="forbidden" th:if="${tempProjects}">
+      <section class="empty" data-state="forbidden">
         <h2>이 작업 목록에 접근할 수 없습니다</h2>
         <a href="/projects">프로젝트 열기</a>
       </section>
-      <section class="empty" data-state="loading" aria-busy="true" th:if="${tempProjects}">
+      <section class="empty" data-state="loading" aria-busy="true">
         <h2>작업을 불러오는 중입니다</h2>
       </section>
-      <section class="results" data-state="list" aria-labelledby="results-title" th:if="${tempProjects}">
+      <section class="results" data-state="list" aria-labelledby="results-title">
         <h2 class="sr-only" id="results-title">작업 목록</h2>
         <table class="work-table" role="table" aria-labelledby="results-title">
           <thead role="rowgroup"><tr role="row">
@@ -137,7 +141,7 @@
                       </nav>
         </div>
       </section>
-      <section class="calendar" data-state="calendar" aria-labelledby="month-title"  th:if="${tempProjects}">
+      <section class="calendar" data-state="calendar" aria-labelledby="month-title">
         <div class="calendar-board">
           <div class="calendar-controls">
             <h2 id="month-title">2026년 12월</h2>

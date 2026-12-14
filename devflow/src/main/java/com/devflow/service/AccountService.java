@@ -34,5 +34,5 @@ public class AccountService {
         return userRepository.save(user).getEmail();
     }
 
-    public class DuplicateEmailException extends RuntimeException {}
+    public static class DuplicateEmailException extends RuntimeException {}
 }

@@ -76,4 +76,10 @@ public class User {
         ACTIVE, INACTIVE, DELETED
     }
 
+    public static User createAdmin(String email, String passwordHash, String displayName) {
+        User admin = new User(email, passwordHash, displayName);
+        admin.globalRole = GlobalRole.ADMIN;
+        return admin;
+    }
+
 }

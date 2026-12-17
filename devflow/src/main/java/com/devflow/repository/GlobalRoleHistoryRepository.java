@@ -5,4 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface GlobalRoleHistoryRepository extends JpaRepository<GlobalRoleHistory, Long> {
     boolean existsByAction(GlobalRoleHistory.Action action);
+    long countByAction(GlobalRoleHistory.Action action);
 }

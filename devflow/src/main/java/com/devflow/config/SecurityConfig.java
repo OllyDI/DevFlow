@@ -27,6 +27,7 @@ public class SecurityConfig {
                     .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                     .requestMatchers("/login", "/signup", "/css/**", "/js/**", "/favicon.svg")
                     .permitAll()
+                    .requestMatchers("/admin/**").hasRole("ADMIN")  // admin 페이지 접근 제어 설정
                     .anyRequest().authenticated()
                 )
                 .formLogin(login -> login

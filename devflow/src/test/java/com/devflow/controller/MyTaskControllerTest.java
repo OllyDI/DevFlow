@@ -77,11 +77,7 @@ public class MyTaskControllerTest {
                 user
         ));
 
-        membershipRepository.save(new ProjectMembership(
-                project,
-                user,
-                ProjectMembership.ProjectRole.PROJECT_MANAGER
-        ));
+        membershipRepository.save(ProjectMembership.createManager(project, user));
 
         mockMvc.perform(get("/my/tasks").with(user(email)))
                 .andExpect(status().isOk())
@@ -105,11 +101,7 @@ public class MyTaskControllerTest {
                 user
         ));
 
-        membershipRepository.save(new ProjectMembership(
-                project,
-                user,
-                ProjectMembership.ProjectRole.PROJECT_MANAGER
-        ));
+        membershipRepository.save(ProjectMembership.createManager(project, user));
 
         // 멤버십 status=INACTIVE로 변경
         int updatedRows = jdbcTemplate.update("""

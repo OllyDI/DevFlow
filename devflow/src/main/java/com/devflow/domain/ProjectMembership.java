@@ -1,10 +1,12 @@
 package com.devflow.domain;
 
 import jakarta.persistence.*;
+import lombok.Getter;
 
 import java.time.Instant;
 
 @Entity
+@Getter
 @Table(name = "project_memberships")
 public class ProjectMembership {
 
@@ -23,8 +25,12 @@ public class ProjectMembership {
 
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "project_role", nullable = false, length = 20)
+    @Column(name = "project_role", nullable = false, length = 24)
     private ProjectRole projectRole;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role_before_manager", length = 24)
+    private ProjectRole roleBeforeManager;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 16)
@@ -40,7 +46,7 @@ public class ProjectMembership {
     protected ProjectMembership() {
     }
 
-    public ProjectMembership(Project project, User user, ProjectRole projectRole) {
+    private ProjectMembership(Project project, User user, ProjectRole projectRole) {
         this.project = project;
         this.user = user;
         this.projectRole = projectRole;
@@ -48,6 +54,14 @@ public class ProjectMembership {
         this.status = MembershipStatus.ACTIVE;
 
         this.joinedAt = Instant.now();
+    }
+
+    public static ProjectMembership createParticipant(Project project, User user) {
+        return new ProjectMembership(project, user, ProjectRole.PARTICIPANT);
+    }
+
+    public static ProjectMembership createManager(Project project, User user) {
+        return new ProjectMembership(project, user, ProjectRole.PROJECT_MANAGER);
     }
 
     public enum ProjectRole {

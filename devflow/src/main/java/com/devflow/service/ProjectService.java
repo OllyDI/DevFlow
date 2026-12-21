@@ -1,0 +1,125 @@
+package com.devflow.service;
+
+import com.devflow.domain.Project;
+import com.devflow.domain.ProjectMembership;
+import com.devflow.domain.ProjectMembershipHistory;
+import com.devflow.domain.User;
+import com.devflow.dto.CreateProjectForm;
+import com.devflow.repository.ProjectMembershipHistoryRepository;
+import com.devflow.repository.ProjectMembershipRepository;
+import com.devflow.repository.ProjectRepository;
+import com.devflow.repository.UserRepository;
+import jakarta.transaction.Transactional;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+@Validated
+public class ProjectService {
+
+    private final UserRepository userRepository;
+    private final ProjectRepository projectRepository;
+    private final ProjectMembershipRepository projectMembershipRepository;
+    private final ProjectMembershipHistoryRepository historyRepository;
+
+    public ProjectService(UserRepository userRepository, ProjectRepository projectRepository, ProjectMembershipRepository projectMembershipRepository, ProjectMembershipHistoryRepository historyRepository) {
+        this.userRepository = userRepository;
+        this.projectRepository = projectRepository;
+        this.projectMembershipRepository = projectMembershipRepository;
+        this.historyRepository = historyRepository;
+    }
+
+    @Transactional
+    public Long createProject(Long adminId, @NotNull @Valid CreateProjectForm form) {
+
+        validateProjectDates(form);
+
+        // admin, manager 계정 한번에 잠금 조회
+        Set<Long> managerIds = new HashSet<>(form.getManagerIds());     // 실제 매니저로 지정할 사용자
+
+        Map<Long, User> accountMap = loadAccountForUpdate(adminId, managerIds);
+
+        User admin = getActiveAdmin(adminId, accountMap);
+
+        // 초기 매니저 검증
+        List<User> managers = getActiveManagers(managerIds, accountMap);
+
+        Project project = new Project(
+                form.getName().strip(),
+                form.getDescription(),
+                form.getStartDate(),
+                form.getDueDate(),
+                form.getJoinPolicy(),
+                admin
+        );
+        projectRepository.save(project);
+
+        // 초기 매니저 멤버십, 이력 저장
+        saveInitialManagers(project, managers, admin);
+
+        return project.getId();
+    }
+
+    private void saveInitialManagers(Project project, List<User> managers, User admin) {
+        for (User manager : managers) {
+
+            ProjectMembership membership = ProjectMembership.createManager(project, manager);
+            projectMembershipRepository.save(membership);
+
+            ProjectMembershipHistory history = ProjectMembershipHistory.initialManagerAssigned(membership, admin);
+            historyRepository.save(history);
+        }
+    }
+
+    private List<User> getActiveManagers(Set<Long> managerIds, Map<Long, User> accountMap) {
+        List<User> managers = new ArrayList<>();
+
+        for (Long managerId : managerIds) {
+
+            User manager = accountMap.get(managerId);
+
+            if (manager == null || manager.getAccountStatus() != User.AccountStatus.ACTIVE) {
+                throw new IllegalArgumentException("초기 매니저는 활성 계정만 지정할 수 있습니다.");
+            }
+
+            managers.add(manager);
+        }
+
+        return managers;
+    }
+
+    private User getActiveAdmin(Long adminId, Map<Long, User> accountMap) {
+        User admin = accountMap.get(adminId);
+
+        // admin 권한 검증
+        if (admin == null || admin.getAccountStatus() != User.AccountStatus.ACTIVE
+            || admin.getGlobalRole() != User.GlobalRole.ADMIN) {
+
+            throw new AccessDeniedException("프로젝트 생성 권한 없습니다.");
+        }
+        return admin;
+    }
+
+    private Map<Long, User> loadAccountForUpdate(Long adminId, Set<Long> managerIds) {
+        Set<Long> accountIds = new HashSet<>(managerIds);
+        accountIds.add(adminId);
+        List<User> accounts =userRepository.findAllByIdInForUpdate(accountIds);
+
+        return accounts.stream().collect(Collectors.toMap(User::getId, user -> user));
+    }
+
+    private void validateProjectDates(CreateProjectForm form) {
+        if (form.getStartDate() != null && form.getDueDate() != null
+            && form.getDueDate().isBefore(form.getStartDate())) {
+
+            throw new IllegalArgumentException("마감일은 시작일보다 빠를 수 없습니다.");
+        }
+    }
+
+}

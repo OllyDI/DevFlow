@@ -5,11 +5,12 @@ import com.devflow.domain.ProjectMembership;
 import com.devflow.domain.ProjectMembershipHistory;
 import com.devflow.domain.User;
 import com.devflow.dto.CreateProjectForm;
+import com.devflow.dto.ManagerCandidateDto;
 import com.devflow.repository.ProjectMembershipHistoryRepository;
 import com.devflow.repository.ProjectMembershipRepository;
 import com.devflow.repository.ProjectRepository;
 import com.devflow.repository.UserRepository;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.security.access.AccessDeniedException;
@@ -78,16 +79,22 @@ public class ProjectService {
     }
 
     private List<User> getActiveManagers(Set<Long> managerIds, Map<Long, User> accountMap) {
+
+        // 모든 매니저 존재 여부 확인
+        if (!accountMap.keySet().containsAll(managerIds)) {
+            throw new InvalidManagerException();
+        }
+
         List<User> managers = new ArrayList<>();
 
+        // 계정 활성 상태 확인
         for (Long managerId : managerIds) {
 
             User manager = accountMap.get(managerId);
 
-            if (manager == null || manager.getAccountStatus() != User.AccountStatus.ACTIVE) {
-                throw new IllegalArgumentException("초기 매니저는 활성 계정만 지정할 수 있습니다.");
+            if (manager.getAccountStatus() != User.AccountStatus.ACTIVE) {
+                throw new ManagerUnavailableException();
             }
-
             managers.add(manager);
         }
 
@@ -122,4 +129,21 @@ public class ProjectService {
         }
     }
 
+    // 조회 전용 트랜잭션
+    @Transactional(readOnly = true)
+    public List<ManagerCandidateDto> getManagerCandidates() {
+        return userRepository.findManagerCandidates(User.AccountStatus.ACTIVE);
+    }
+
+    public static class InvalidManagerException extends RuntimeException {
+        public InvalidManagerException() {
+            super("선택한 매니저 정보를 확인해 주세요.");
+        }
+    }
+
+    public static class ManagerUnavailableException extends RuntimeException {
+        public ManagerUnavailableException() {
+            super("선택한 매니저 중 지정할 수 없는 계정이 있습니다.");
+        }
+    }
 }

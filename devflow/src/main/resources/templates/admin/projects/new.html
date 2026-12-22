@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>프로젝트 생성 · DevFlow</title>
+    <link rel="stylesheet" href="/css/devflow.css" th:href="@{/css/devflow.css}">
+    <script src="/js/devflow.js" th:src="@{/js/devflow.js}" defer></script>
+</head>
+
+<body class="workspace">
+    <a class="skip" href="#main">본문으로 이동</a>
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <header th:replace="~{fragments/layout :: toolbar}"></header>
+
+    <main class="content project-content admin-page" id="main" tabindex="-1">
+
+        <!-- 관리자 메뉴 -->
+        <nav class="entity-tabs" aria-label="관리자 메뉴">
+            <a href="/admin/users" th:href="@{/admin/users}">계정 관리</a>
+            <a href="/admin/projects" th:href="@{/admin/projects}" aria-current="page">프로젝트 관리</a>
+            <a href="/admin/operations" th:href="@{/admin/operations}">운영 상태</a>
+        </nav>
+
+        <!-- 페이지 제목 -->
+        <header class="entity-heading">
+            <div>
+                <div class="admin-heading-line">
+                    <h1 id="admin-page-title">프로젝트 생성</h1>
+                </div>
+
+                <p class="muted">프로젝트를 관리할 초기 매니저를 함께 지정하세요.</p>
+            </div>
+            <a class="entity-button" href="/admin/projects" th:href="@{/admin/projects}">프로젝트 목록</a>
+        </header>
+
+
+        <!-- 프로젝트 생성 폼 -->
+        <form class="panel admin-form" method="post" action="/admin/projects"
+              th:action="@{/admin/projects}" th:object="${createProjectForm}">
+
+            <!-- 오류 안내 -->
+            <p role="alert" class="notice error" th:if="${#fields.hasAnyErrors()}">입력 내용을 확인해 주세요.</p>
+
+            <h2>프로젝트 기본 정보</h2>
+            <label for="name">
+                프로젝트명
+                <input type="text" th:field="*{name}" id="name" maxlength="100" required>
+            </label>
+            <p class="field-error" th:errors="*{name}">프로젝트 이름을 입력해 주세요.</p>
+            <label for="description">
+                설명
+                <textarea id="description" th:field="*{description}" rows="3"></textarea>
+            </label>
+            <label for="startDate">
+                시작일
+                <input type="date" id="startDate" th:field="*{startDate}">
+            </label>
+            <p class="field-error" th:errors="*{startDate}">시작일을 확인해 주세요.</p>
+            <label for="dueDate">
+                마감일
+                <input type="date" id="dueDate" th:field="*{dueDate}">
+            </label>
+            <p class="field-error" th:errors="*{dueDate}">마감일은 시작일보다 빠를 수 없습니다.</p>
+            <label for="joinPolicy">
+                참여 방식
+                <select id="joinPolicy" th:field="*{joinPolicy}" required>
+                    <option value="INVITE_ONLY">초대 전용</option>
+                    <option value="APPLICATION_AND_INVITE">참여 신청과 초대</option>
+                </select>
+            </label>
+            <p class="field-error" th:errors="*{joinPolicy}">프로젝트 참여 방식을 선택해 주세요.</p>
+            <fieldset class="manager-picker" data-manager-picker>
+                <legend>초기 매니저</legend>
+                <p class="muted">한 명 이상 선택하세요. 여러 계정을 선택할 수 있습니다.</p>
+                <label class="manager-search">
+                    <span class="sr-only">후보 이름 또는 이메일</span>
+                    <input type="search" placeholder="이름 또는 이메일 검색" data-manager-query autocomplete="off">
+                </label>
+                <p class="manager-picker-status" data-manager-status role="status"></p>
+                <div class="manager-options">
+                    <label class="manager-choice" data-manager-option th:each="candidate : ${managerCandidates}">
+                        <input type="checkbox" th:field="*{managerIds}" th:value="${candidate.id}">
+                        <span>
+                        <strong th:text="${candidate.displayName()}">관리자</strong>
+                        <small th:text="${candidate.email()}">admin@admin.com</small>
+                    </span>
+                    </label>
+                </div>
+                <p class="field-error" th:errors="*{managerIds}">프로젝트 매니저를 한 명 이상 지정해 주세요.</p>
+            </fieldset>
+            <footer>
+                <a class="entity-button" href="/admin/projects" th:href="@{/admin/projects}">취소</a>
+                <button type="submit" class="primary">프로젝트 생성</button>
+            </footer>
+        </form>
+    </main>
+
+</body>
+</html>

@@ -234,8 +234,8 @@ public class ProjectServiceTest {
         form.setManagerIds(List.of(manager1.getId(), Long.MAX_VALUE));
 
         assertThatThrownBy(() -> projectService.createProject(admin.getId(), form))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("초기 매니저는 활성 계정만 지정할 수 있습니다.");
+                .isInstanceOf(ProjectService.InvalidManagerException.class)
+                .hasMessage("선택한 매니저 정보를 확인해 주세요.");
 
         assertNoProjectDataSaved();
     }
@@ -249,8 +249,8 @@ public class ProjectServiceTest {
         deactivateUser(manager2.getId());
 
         assertThatThrownBy(() -> projectService.createProject(admin.getId(), form))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("초기 매니저는 활성 계정만 지정할 수 있습니다.");
+                .isInstanceOf(ProjectService.ManagerUnavailableException.class)
+                .hasMessage("선택한 매니저 중 지정할 수 없는 계정이 있습니다.");
 
         assertNoProjectDataSaved();
     }

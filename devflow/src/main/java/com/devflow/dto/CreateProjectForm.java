@@ -4,6 +4,7 @@ import com.devflow.domain.Project;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -17,7 +18,10 @@ public class CreateProjectForm {
     @Size(max = 100, message = "프로젝트 이름은 100자 이하여야 합니다.")
     private String name;
     private String description;
+
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate startDate;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate dueDate;
 
     @NotNull(message = "프로젝트 참여 방식을 선택해 주세요.")

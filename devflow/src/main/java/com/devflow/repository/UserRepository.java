@@ -1,6 +1,7 @@
 package com.devflow.repository;
 
 import com.devflow.domain.User;
+import com.devflow.dto.ManagerCandidateDto;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -28,4 +29,20 @@ public interface UserRepository extends JpaRepository<User, Long> {
             order by u.id asc
             """)
     List<User> findAllByIdInForUpdate(@Param("ids") Collection<Long> ids);
+
+    // 조회 메서드 추가
+    @Query("""
+            select new com.devflow.dto.ManagerCandidateDto(
+                u.id,
+                u.displayName,
+                u.email
+            )
+            from User u
+            where u.accountStatus = :status
+            order by u.displayName asc, u.id asc
+        """)
+    List<ManagerCandidateDto> findManagerCandidates(@Param("status") User.AccountStatus status);
+
+    @Query("select u.id from User u where u.email = :email")
+    Optional<Long> findIdByEmail(@Param("email") String email);
 }

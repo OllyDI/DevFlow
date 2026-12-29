@@ -4,3 +4,10 @@
 * - [bB][aA][kK].*
 /.ui-revisions/
 /devflow.zip
+/devflow - bak/
+
+# IDE
+.idea/
+
+# Temporary: remove the next rule to publish the guide
+/guide/

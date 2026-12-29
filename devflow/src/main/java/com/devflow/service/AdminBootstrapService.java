@@ -4,13 +4,13 @@ import com.devflow.domain.GlobalRoleHistory;
 import com.devflow.domain.User;
 import com.devflow.repository.GlobalRoleHistoryRepository;
 import com.devflow.repository.UserRepository;
-import jakarta.transaction.Transactional;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.Locale;

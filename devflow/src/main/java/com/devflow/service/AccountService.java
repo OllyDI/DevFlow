@@ -2,9 +2,9 @@ package com.devflow.service;
 
 import com.devflow.domain.User;
 import com.devflow.repository.UserRepository;
-import jakarta.transaction.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 

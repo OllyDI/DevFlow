@@ -64,7 +64,7 @@ DevFlow는 한 팀이 여러 프로젝트의 개발 작업을 관리하고, 애�
 
 - `ADMIN`: 전역 계정 활성/비활성, 전역 역할 관리, 프로젝트 생성, 프로젝트 매니저 지정·회수, 프로젝트 메타데이터 조회, 운영 상태 요약을 담당한다. 일반 가입 신청과 초대는 프로젝트 매니저가 처리한다. 마지막 활성 ADMIN의 강등·비활성화·계정 삭제는 차단한다. ADMIN은 자기 전역 권한을 낮출 수 없다.
 - `USER`: 일반 계정. 프로젝트별 접근은 활성 프로젝트 참여 관계가 있어야 가능하다.
-- 프로젝트별 `ProjectMembership.projectRole`은 `PARTICIPANT` 또는 `PROJECT_MANAGER`다. 한 프로젝트에 프로젝트 매니저를 여러 명 지정할 수 있고, 활성 프로젝트 매니저가 항상 한 명 이상 있어야 한다. 마지막 활성 매니저를 회수하거나 멤버십 비활성화하려면 먼저 다른 매니저를 지정한다. 기존 참여자는 매니저 권한 회수 후 참여 자격을 유지한다. 매니저 지정으로 처음 가입한 계정은 권한 회수 시 참여도 종료하며, 업무 인계가 남아 있으면 회수를 차단한다. 프로젝트 매니저는 프로젝트 설정·참여자·모듈·모듈 책임자·작업 배정 등을 관리하며 다른 프로젝트나 전역 계정 권한은 관리하지 못한다.
+- 프로젝트별 `ProjectMembership.projectRole`은 `PARTICIPANT` 또는 `PROJECT_MANAGER`다. 한 프로젝트에 프로젝트 매니저를 여러 명 지정할 수 있고, 활성 프로젝트 매니저가 항상 한 명 이상 있어야 한다. 마지막 활성 매니저를 회수하거나 멤버십 비활성화하려면 먼저 다른 매니저를 지정한다. 기존 참여자에서 매니저로 승격된 경우 `roleBeforeManager`에 `PARTICIPANT`를 기록해 매니저 권한 회수 후 참여 자격을 유지한다. 매니저 지정으로 처음 가입한 계정은 `roleBeforeManager`가 비어 있으며 권한 회수 시 참여도 종료하고, 업무 인계가 남아 있으면 회수를 차단한다. 프로젝트 매니저는 프로젝트 설정·참여자·모듈·모듈 책임자·작업 배정 등을 관리하며 다른 프로젝트나 전역 계정 권한은 관리하지 못한다.
 - 모듈 책임자는 프로젝트 안의 특정 모듈을 관리한다. 작업 책임자는 개별 작업의 진행과 완료를 책임지는 한 사람이고, 작업 참여자는 그 작업에 함께 기여하는 여러 사람이다. 작업 책임자는 참여자 목록에 중복 등록하지 않는다. 모듈 책임자는 작업 책임자나 작업 참여자를 겸할 수 있다.
 
 **확정된 ADMIN 프로젝트 데이터 범위:** ADMIN은 모든 프로젝트의 기본 정보와 운영 요약을 조회하고, 전역 계정·권한 관리, 프로젝트 생성과 매니저 지정을 담당한다. 작업·댓글·첨부·상세 이력은 해당 프로젝트의 활성 참여 권한이 있을 때만 이용한다. 초기 버전에는 예외 열람 기능을 두지 않는다. 프로젝트 전체 콘텐츠를 상시 공개하지 않아 프로젝트 매니저의 책임 범위와 협업 기록의 접근 범위를 분명히 한다.
@@ -188,7 +188,7 @@ ADMIN 열은 확정된 범위다. 프로젝트 콘텐츠 접근은 해당 프로
 | `User` | id, email, passwordHash, displayName, globalRole, accountStatus, sessionVersion, deletedAt, deletedBy, createdAt, updatedAt | 로그인 계정과 전역 역할. 삭제 시 개인 식별 정보를 지우고 ID만 이력 참조용으로 보존 |
 | `GlobalRoleHistory` | id, actorId, targetUserId, previousRole, newRole, action, createdAt | 전역 역할 변경 감사 기록. 초기화는 행위자와 이전 역할이 NULL이며 이후 변경은 두 값을 기록 |
 | `Project` | id, name, description, status, joinPolicy, startDate, dueDate, createdBy, createdAt, updatedAt, archivedAt | 프로젝트 경계. `joinPolicy`는 `INVITE_ONLY` 또는 `APPLICATION_AND_INVITE` |
-| `ProjectMembership` | id, projectId, userId, projectRole, status, joinedAt, endedAt | 현재 프로젝트 참여 관계. `id`는 단일 대리 기본키, `(projectId,userId)`는 중복 참여 방지 유니크 제약. 프로젝트 역할은 PARTICIPANT/PROJECT_MANAGER. 제거 시 비활성화 |
+| `ProjectMembership` | id, projectId, userId, projectRole, roleBeforeManager, status, joinedAt, endedAt | 현재 프로젝트 참여 관계. `id`는 단일 대리 기본키, `(projectId,userId)`는 중복 참여 방지 유니크 제약. 프로젝트 역할은 PARTICIPANT/PROJECT_MANAGER. 기존 참여자 승격 시 `roleBeforeManager`에 `PARTICIPANT`를 기록해 매니저 회수 시 복귀·종료를 구분. 제거 시 비활성화 |
 | `ProjectJoinRequest` | id, projectId, userId, status, requestedAt, reviewedBy, reviewedAt, closedReason | 프로젝트 참여 신청 시도와 검토 이력. 거절 후 재신청은 새 행으로 보존 |
 | `ProjectMembershipHistory` | id, membershipId, actorId, action, oldRole, newRole, details, createdAt | 멤버십 승인·초대 수락·역할 변경·비활성화·재활성화 감사 기록. 지속 보존되는 멤버십을 참조하며 추가 전용 |
 | `ProjectInvitation` | id, projectId, invitedEmail, tokenHash, invitedBy, expiresAt, acceptedBy, acceptedAt, revokedAt | 프로젝트 매니저가 발급하는 초대. 토큰 원문은 저장하지 않음 |
@@ -233,6 +233,7 @@ erDiagram
         identifier projectId FK
         identifier userId FK
         string projectRole
+        string roleBeforeManager
         string status
         datetime joinedAt
         datetime endedAt
@@ -242,6 +243,8 @@ erDiagram
         identifier membershipId FK
         identifier actorId FK
         string action
+        string oldRole
+        string newRole
         string details
         datetime createdAt
     }
@@ -443,10 +446,10 @@ erDiagram
 |---|---|---|
 | `users` | `id BIGINT PK`; `email VARCHAR(254)`; `password_hash VARCHAR(255)`; `display_name VARCHAR(80) NN`; `global_role VARCHAR(16) NN`; `account_status VARCHAR(16) NN DEFAULT 'ACTIVE'`; `session_version BIGINT NN DEFAULT 0`; `deleted_at TIMESTAMPTZ`; `deleted_by BIGINT FK`; `created_at`, `updated_at TIMESTAMPTZ NN` | `global_role IN ('USER','ADMIN')`; `account_status IN ('ACTIVE','INACTIVE','DELETED')`; ACTIVE/INACTIVE는 이메일·비밀번호 해시 필수 및 `deleted_at IS NULL`; DELETED는 둘 다 NULL·`deleted_at` 필수·화면 이름은 `탈퇴한 사용자`; NULL이 아닌 정규화 이메일 유니크 |
 | `global_role_histories` | `id`; `actor_id BIGINT FK`; `target_user_id BIGINT FK NN`; `previous_role VARCHAR(16)`; `new_role VARCHAR(16) NN`; `action VARCHAR(16) NN`; `created_at TIMESTAMPTZ NN` | 계정 참조는 보존, 이력은 추가 전용. `BOOTSTRAP`은 행위자·기존 역할 없이 ADMIN 생성, `GRANT`는 USER→ADMIN, `REVOKE`는 ADMIN→USER. 후속 변경은 행위자와 기존 역할 필수 |
-| `projects` | `id`; `name VARCHAR(100) NN`; `description TEXT`; `status VARCHAR(16) NN`; `join_policy VARCHAR(32) NN`; `start_date DATE`; `due_date DATE`; `created_by BIGINT FK NN`; `created_at`, `updated_at TIMESTAMPTZ NN`; `archived_at TIMESTAMPTZ` | `status IN ('ACTIVE','COMPLETED','ARCHIVED')`; `join_policy IN ('INVITE_ONLY','APPLICATION_AND_INVITE')`; 시작일≤마감일 |
-| `project_memberships` | `id`; `project_id BIGINT FK NN`; `user_id BIGINT FK NN`; `project_role VARCHAR(24) NN`; `status VARCHAR(16) NN`; `joined_at TIMESTAMPTZ NN`; `ended_at TIMESTAMPTZ` | `UNIQUE(project_id,user_id)`; 역할 `PARTICIPANT/PROJECT_MANAGER`; 상태 `ACTIVE/INACTIVE`; 활성은 `ended_at IS NULL`, 비활성은 값 존재 |
+| `projects` | `id`; `name VARCHAR(100) NN`; `description TEXT`; `status VARCHAR(16) NN`; `join_policy VARCHAR(32) NN`; `start_date DATE`; `due_date DATE`; `created_by BIGINT FK NN`; `created_at`, `updated_at TIMESTAMPTZ NN`; `archived_at TIMESTAMPTZ` | `status IN ('ACTIVE','COMPLETED')`, 보관 여부는 `archived_at`으로 분리 관리; `join_policy IN ('INVITE_ONLY','APPLICATION_AND_INVITE')`; 시작일≤마감일 |
+| `project_memberships` | `id`; `project_id BIGINT FK NN`; `user_id BIGINT FK NN`; `project_role VARCHAR(24) NN`; `role_before_manager VARCHAR(24)`; `status VARCHAR(16) NN`; `joined_at TIMESTAMPTZ NN`; `ended_at TIMESTAMPTZ` | `UNIQUE(project_id,user_id)`; 역할 `PARTICIPANT/PROJECT_MANAGER`; `role_before_manager`는 NULL 또는 활성 `PROJECT_MANAGER`의 `PARTICIPANT`만 허용; 상태 `ACTIVE/INACTIVE`; 활성은 `ended_at IS NULL`, 비활성은 값 존재 |
 | `project_join_requests` | `id`; `project_id`, `user_id BIGINT FK NN`; `status VARCHAR(16) NN`; `requested_at TIMESTAMPTZ NN`; `reviewed_by BIGINT FK`; `reviewed_at TIMESTAMPTZ`; `closed_reason TEXT` | 상태 `PENDING/APPROVED/REJECTED/CANCELLED`; 대기 중에는 검토자·검토 시각이 NULL, 승인·거절에는 둘 다 필수. 자동 취소는 검토자 NULL과 종료 시각을 허용; 프로젝트·사용자별 대기 행 부분 유니크 |
-| `project_membership_histories` | `id`; `membership_id BIGINT FK NN`; `actor_id BIGINT FK`; `action VARCHAR(32) NN`; `old_role`, `new_role VARCHAR(24)`; `details JSONB`; `created_at TIMESTAMPTZ NN` | 액션 코드 제한; 추가 전용. 시스템 처리 이벤트는 `actor_id` NULL 허용 |
+| `project_membership_histories` | `id`; `membership_id BIGINT FK NN`; `actor_id BIGINT FK`; `action VARCHAR(32) NN`; `old_role`, `new_role VARCHAR(24)`; `details JSONB`; `created_at TIMESTAMPTZ NN` | 액션 코드 `MANAGER_ASSIGNED/MANAGER_REVOKED/JOIN_APPROVED/INVITATION_ACCEPTED/DEACTIVATED/REACTIVATED`; `old_role/new_role`은 NULL 또는 `PARTICIPANT/PROJECT_MANAGER`; 추가 전용. `MANAGER_ASSIGNED/MANAGER_REVOKED`는 `actor_id` 필수, 그 외 시스템 처리 이벤트는 NULL 허용 |
 | `project_invitations` | `id`; `project_id`, `invited_by BIGINT FK NN`; `invited_email VARCHAR(254) NN`; `token_hash VARCHAR(255) NN`; `expires_at TIMESTAMPTZ NN`; `accepted_by BIGINT FK`; `accepted_at`, `revoked_at TIMESTAMPTZ`; `created_at TIMESTAMPTZ NN` | 토큰 해시 유니크; 수락/취소 상태가 동시에 성립하지 않도록 검증 |
 | `modules` | `id`; `project_id BIGINT FK NN`; `name VARCHAR(100) NN`; `normalized_name VARCHAR(100) NN`; `description TEXT`; `lead_user_id BIGINT FK`; `created_at`, `updated_at TIMESTAMPTZ NN`; `archived_at TIMESTAMPTZ` | `UNIQUE(project_id,normalized_name)`; 프로젝트 내 ID 복합 참조용 `UNIQUE(id,project_id)` |
 | `tasks` | `id`; `project_id BIGINT FK NN`; `module_id BIGINT`; `title VARCHAR(200) NN`; `description TEXT`; `type VARCHAR(24) NN`; `status VARCHAR(24) NN`; `priority VARCHAR(16) NN`; `task_owner_id BIGINT FK`; `created_by BIGINT FK NN`; `start_date`, `due_date DATE`; `archived_at TIMESTAMPTZ`; `created_at`, `updated_at TIMESTAMPTZ NN`; `creation_request_key UUID NN`; `version BIGINT NN DEFAULT 0` | `UNIQUE(project_id,created_by,creation_request_key)`; 모듈이 지정되면 `(module_id,project_id)` → `modules(id,project_id)` 복합 FK; 종류 `FEATURE/BUG/IMPROVEMENT/OPERATIONS`; 상태 `TODO/IN_PROGRESS/IN_REVIEW/DONE`; 우선순위 `LOW/NORMAL/HIGH/URGENT`; 시작일≤마감일 |
@@ -506,7 +509,7 @@ erDiagram
 
 #### 스키마 변경 관리 — 확정
 
-- PostgreSQL 스키마는 Flyway의 버전별 SQL로 관리한다. 첫 파일은 `src/main/resources/db/migration/V1__initial_schema.sql`로 두고, 테이블·제약·인덱스의 후속 변경은 새 버전 파일로 추가한다. 이미 적용한 파일은 그대로 유지한다.
+- PostgreSQL 스키마는 Flyway의 버전별 SQL(`src/main/resources/db/migration/V{n}__*.sql`)로 기능 구현 단위에 맞춰 점진적으로 관리한다. 테이블·제약·인덱스의 후속 변경은 새 버전 파일로 추가하고 이미 적용한 파일은 그대로 유지한다.
 - Flyway로 마이그레이션을 적용한 뒤 Hibernate의 `spring.jpa.hibernate.ddl-auto=validate`로 JPA 매핑과 스키마의 일치 여부를 확인한다. 부분 유니크 인덱스 등 업무 제약은 마이그레이션 SQL에 정의하고 기능 검증에서 확인한다.
 
 #### JSONB와 시각 매핑 — 확정
@@ -541,6 +544,7 @@ erDiagram
 
 | 사용자 동작 | 같은 DB 트랜잭션에서 처리 |
 |---|---|
+| 관리자 프로젝트 생성 | 요청자(ADMIN)·초기 매니저 계정 행을 ID 오름차순으로 일괄 잠금, 활성 권한·상태 확인, 프로젝트·초기 매니저 멤버십·멤버십 이력 저장 |
 | 작업 편집·상태 변경 | 권한·버전 확인, 작업·참여자·레이블 변경, 작업 이력 저장 |
 | 댓글·첨부 삭제 | 권한 확인, 삭제 상태와 감사 기록 저장, 수신 대상에게 앱 내 알림 저장. 첨부는 다음 파일 삭제 시각도 기록 |
 | 프로젝트 참여자 비활성화 | 미완료 작업·모듈 인계, 참여자 연결 제거, 멤버십 비활성화, 관련 이력 저장 |
@@ -558,7 +562,7 @@ erDiagram
 #### 인계 중 동시 배정
 
 - 같은 프로젝트의 작업 등록·모듈 이동·작업 재개, 작업 책임자·참여자·모듈 책임자 변경과 본인 지정, 업무 인계·멤버십 비활성화는 같은 프로젝트 행 잠금으로 순차 처리한다. 프로젝트·모듈·작업 보관과 보관 상태에 영향을 받는 업무 변경도 같은 잠금 뒤에 상태를 확인한다. 잠금을 얻은 뒤 현재 계정·멤버십 상태와 인계 대상 및 대체 담당자를 다시 확인한다. 화면에 제시한 인계 대상이 달라졌으면 409와 최신 범위를 제공한다. 비활성화가 먼저 끝났다면 후속 새 배정을 거부한다.
-- 전역 계정 비활성화·재활성화·삭제와 멤버십 생성·재활성화는 대상 계정 행을 공통으로 잠근다. 계정 상태 변경은 대상 계정 잠금 뒤 관련 프로젝트 행을 ID 오름차순으로 잠그고 활성 관리자 수와 인계 상태를 재확인한다. 전역 관리자 수를 바꾸는 요청은 전역 관리자 보호 잠금을 먼저 획득한다. 계정 행과 프로젝트 행을 함께 잠그는 경로는 계정 행을 먼저 잠근다. 관련 업무 변경과 이력은 이 잠금 범위에서 저장한다.
+- 전역 계정 비활성화·재활성화·삭제와 멤버십 생성·재활성화는 대상 계정 행을 공통으로 잠근다. 관리자 프로젝트 생성처럼 여러 계정을 함께 잠그는 경로는 데드락을 피하기 위해 요청자(ADMIN)와 대상 계정 행을 ID 오름차순으로 한 번에 잠근다. 계정 상태 변경은 대상 계정 잠금 뒤 관련 프로젝트 행을 ID 오름차순으로 잠그고 활성 관리자 수와 인계 상태를 재확인한다. 전역 관리자 수를 바꾸는 요청은 전역 관리자 보호 잠금을 먼저 획득한다. 계정 행과 프로젝트 행을 함께 잠그는 경로는 계정 행을 먼저 잠근다. 관련 업무 변경과 이력은 이 잠금 범위에서 저장한다.
 
 ### 5.5 추가 무결성·운영 규칙
 

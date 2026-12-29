@@ -157,7 +157,7 @@ DB 스키마 적용 후 운영자가 로컬 초기화 명령으로 최초 전역
 | 요청 | 권한·입력 | 결과와 오류 |
 |---|---|---|
 | `GET /admin/projects/{projectId}` | 전역 ADMIN. 프로젝트 존재 여부 확인. | 프로젝트 기본 정보·참여 방식·프로젝트 매니저 목록만 표시한다. 매니저와 후보는 managerQuery·candidateQuery로 검색하고 managerPage·candidatePage로 각각 페이지를 이동한다. |
-| `GET /admin/projects`, `GET /admin/projects/new`, `POST /admin/projects` | 전역 ADMIN. 프로젝트 기본 정보·참여 방식과 활성 초기 매니저 한 명 이상을 받는다. | 생성과 초기 매니저 지정을 함께 저장하고 `303 → /admin/projects`로 이동한다. ADMIN 목록은 프로젝트 기본 정보와 운영 요약만 제공한다. |
+| `GET /admin/projects`, `GET /admin/projects/new`, `POST /admin/projects` | 전역 ADMIN. 프로젝트 기본 정보(이름·설명·선택 시작일/마감일)·참여 방식과 활성 초기 매니저 한 명 이상을 받는다. | 생성과 초기 매니저 지정·이력을 한 트랜잭션에 저장하고 `303 → /admin/projects`로 이동한다. 필수값 누락·날짜 순서 위반(마감일 < 시작일)·존재하지 않는 매니저 ID는 `422`, 비활성·탈퇴 매니저와 충돌하면 `409`를 반환하고 제출값 보존 및 최신 활성 후보 목록을 다시 표시한다. ADMIN 목록은 프로젝트 기본 정보와 운영 요약만 제공한다. |
 | `POST /admin/projects/{projectId}/managers/{userId}/replace` | 전역 ADMIN. successorId로 활성 후임 계정을 지정한다. | 한 트랜잭션에서 기존 매니저의 역할과 참여 자격을 회수 규칙에 따라 정리하고 후임에게 권한을 부여한다. 역할 이력을 기록한다. 입력 오류 422, 역할 상태 충돌 409, 성공 시 프로젝트 관리 상세로 303 이동한다. |
 | `POST /admin/projects/{projectId}/managers/{userId}/assign`, 같은 경로의 `/revoke` | 전역 ADMIN. 대상 계정과 프로젝트 역할을 확인한다. | 역할과 이력을 저장하고 `303 → /admin/projects/{projectId}`로 이동한다. 기존 참여자의 매니저 권한만 회수한다. 매니저 지정으로 처음 가입한 계정은 참여 자격도 종료한다. 마지막 활성 매니저이거나 참여 종료 전에 업무 인계가 필요하면 409다. |
 | `GET /admin/users`, `GET /admin/users/{userId}`, `POST /admin/users/{userId}/status` | 전역 ADMIN. 대상 계정과 목표 활성 상태를 확인한다. 비활성화 전에 각 프로젝트 매니저가 미완료 작업과 모듈 책임을 인계하거나 해제한다. | 인계 미완료나 마지막 활성 관리자 조건은 409다. 화면에는 조치가 필요한 프로젝트 코드와 차단 사유를 표시한다. 계정 상태 변경 성공 시 계정 상세로 303 이동한다. 비활성화는 기존 세션을 차단하고, 재활성화는 새 로그인 뒤 남아 있는 활성 멤버십과 역할을 적용한다. 이미 인계된 책임은 유지한다. |

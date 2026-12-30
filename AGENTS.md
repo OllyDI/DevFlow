@@ -4,6 +4,8 @@
 
 엔드포인트를 설계·구현·리뷰할 때 [ENDPOINTS.md](ENDPOINTS.md)의 공통 규칙과 해당 흐름의 검증 ID를 먼저 확인한다. [DESIGN.md](DESIGN.md)는 업무 규칙과 트랜잭션의 기준이다.
 
+작업 시작 시 [PROGRESS.md](PROGRESS.md)로 현재 진행 현황과 다음 작업을 확인하고, 기능 완료 또는 하루 마무리 시 진행 현황을 갱신한다.
+
 화면과 서버를 변경할 때 [개발 하네스](DEVELOPMENT-HARNESS.md)와 [화면 검증 연결표](SCREEN-SPEC.md#53-변경-화면의-검증-연결)에서 관련 검증 ID를 확인한다. 문서 계약을 수정한 뒤에는 `node scripts/check-docs.mjs`로 링크·검증 ID 연결을 확인한다.
 
 - 변경 폼의 POST·CSRF, 성공 시 303과 Location, 입력 오류 422와 제출값 보존, 권한 403·404 구분, 동시성 또는 상태 충돌 409를 확인한다.

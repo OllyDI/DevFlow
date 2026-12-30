@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const files = [
   'AGENTS.md', 'README.md', 'PLAN.md', 'DESIGN.md',
-  'SCREEN-SPEC.md', 'ENDPOINTS.md', 'DEVELOPMENT-HARNESS.md',
+  'SCREEN-SPEC.md', 'ENDPOINTS.md', 'DEVELOPMENT-HARNESS.md', 'PROGRESS.md',
 ];
 const errors = [];
 const documents = new Map();
@@ -142,6 +142,39 @@ for (const { text, line } of documents.get('SCREEN-SPEC.md') ?? []) {
 }
 for (const [id, line] of ui) {
   if (!mapped.has(id)) report('SCREEN-SPEC.md', line, `Missing endpoint mapping for ${id}.`);
+}
+
+function checkReferencedIds(file) {
+  for (const { text, line } of documents.get(file) ?? []) {
+    for (const [, group, start, end] of text.matchAll(/\bEP-([A-Z]+)-(\d{2})(?:~(\d{2}))?\b/g)) {
+      const first = Number(start);
+      const last = end === undefined ? first : Number(end);
+      if (last < first) {
+        report(file, line, `Invalid endpoint range: EP-${group}-${start}~${end}`);
+        continue;
+      }
+      for (let number = first; number <= last; number++) {
+        const id = `EP-${group}-${String(number).padStart(2, '0')}`;
+        if (!endpoints.has(id)) report(file, line, `Unknown endpoint ID: ${id}`);
+      }
+    }
+    for (const [, start, end] of text.matchAll(/\bUI-(\d{2})(?:~(\d{2}))?\b/g)) {
+      const first = Number(start);
+      const last = end === undefined ? first : Number(end);
+      if (last < first) {
+        report(file, line, `Invalid UI range: UI-${start}~${end}`);
+        continue;
+      }
+      for (let number = first; number <= last; number++) {
+        const id = `UI-${String(number).padStart(2, '0')}`;
+        if (!ui.has(id)) report(file, line, `Unknown UI ID: ${id}`);
+      }
+    }
+  }
+}
+
+for (const file of ['AGENTS.md', 'DEVELOPMENT-HARNESS.md', 'PROGRESS.md']) {
+  checkReferencedIds(file);
 }
 
 if (errors.length) {

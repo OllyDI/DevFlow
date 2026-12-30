@@ -4,12 +4,15 @@ import com.devflow.domain.Project;
 import com.devflow.domain.ProjectMembership;
 import com.devflow.domain.ProjectMembershipHistory;
 import com.devflow.domain.User;
-import com.devflow.dto.CreateProjectForm;
-import com.devflow.dto.ManagerCandidateDto;
+import com.devflow.dto.*;
 import com.devflow.repository.ProjectMembershipHistoryRepository;
 import com.devflow.repository.ProjectMembershipRepository;
 import com.devflow.repository.ProjectRepository;
 import com.devflow.repository.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -28,6 +31,8 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final ProjectMembershipRepository projectMembershipRepository;
     private final ProjectMembershipHistoryRepository historyRepository;
+
+    private static final int ADMIN_PROJECT_PAGE_SIZE = 20;
 
     public ProjectService(UserRepository userRepository, ProjectRepository projectRepository, ProjectMembershipRepository projectMembershipRepository, ProjectMembershipHistoryRepository historyRepository) {
         this.userRepository = userRepository;
@@ -133,6 +138,90 @@ public class ProjectService {
     @Transactional(readOnly = true)
     public List<ManagerCandidateDto> getManagerCandidates() {
         return userRepository.findManagerCandidates(User.AccountStatus.ACTIVE);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AdminProjectListDto> getAdminProjects(String keyword, int page) {
+
+        String normalizedKeyword = normalizedKeyword(keyword);
+
+        // 페이지 생성
+        Pageable pageable = PageRequest.of(Math.max(page, 1) - 1, ADMIN_PROJECT_PAGE_SIZE);
+
+        // 프로젝트 기본 목록 조회
+        Page<AdminProjectSummaryDto> summaries = projectRepository.findAdminProjectSummaries(normalizedKeyword, pageable);
+
+        // 조회된 프로젝트가 없을 경우 빈 페이지 반환
+        if (summaries.isEmpty()) {
+            return new PageImpl<>(List.of(), summaries.getPageable(), summaries.getTotalElements());
+        }
+
+        // 프로젝트 id 별 매니저 이름, 멤버 수 조회
+        List<Long> projectIds = extractProjectIds(summaries);
+        Map<Long, String> managerNamesByProjectId = loadActiveManagerNames(projectIds);
+        Map<Long, Long> memberCountByProjectId = loadActiveMemberCounts(projectIds);
+
+        return summaries.map(summary -> new AdminProjectListDto(
+                summary.id(),
+                summary.name(),
+                summary.joinPolicy(),
+                summary.status(),
+                summary.archivedAt(),
+                managerNamesByProjectId.getOrDefault(summary.id(), ""),
+                memberCountByProjectId.getOrDefault(summary.id(), 0L)
+        ));
+
+    }
+
+    private Map<Long, Long> loadActiveMemberCounts(List<Long> projectIds) {
+        List<ProjectMemberCountDto> rows = projectMembershipRepository.countActiveMembersByProjectIds(
+                projectIds,
+                ProjectMembership.MembershipStatus.ACTIVE,
+                User.AccountStatus.ACTIVE
+        );
+
+        Map<Long, Long> result = new HashMap<>();
+        for (ProjectMemberCountDto row : rows) {
+            result.put(row.projectId(), row.memberCount());
+        }
+        return result;
+    }
+
+    private Map<Long, String> loadActiveManagerNames(List<Long> projectIds) {
+        List<ProjectManagerNameDto> rows = projectMembershipRepository.findActiveManagerNames(
+                projectIds,
+                ProjectMembership.MembershipStatus.ACTIVE,
+                ProjectMembership.ProjectRole.PROJECT_MANAGER,
+                User.AccountStatus.ACTIVE
+        );
+
+        // 프로젝트 id 별로 리스트에 정리
+        HashMap<Long, List<String>> namesByProjectId = new HashMap<>();
+        for (ProjectManagerNameDto row : rows) {
+            if (!namesByProjectId.containsKey(row.projectId())) {
+                namesByProjectId.put(row.projectId(), new ArrayList<>());
+            }
+            namesByProjectId.get(row.projectId()).add(row.displayName());
+        }
+
+        HashMap<Long, String> result = new HashMap<>();
+        for (Map.Entry<Long, List<String>> entry : namesByProjectId.entrySet()) {
+            result.put(entry.getKey(), String.join(", ", entry.getValue()));
+        }
+
+        return result;
+    }
+
+    private List<Long> extractProjectIds(Page<AdminProjectSummaryDto> summaries) {
+        List<Long> projectIds = new ArrayList<>();
+        for (AdminProjectSummaryDto summary : summaries.getContent()) {
+            projectIds.add(summary.id());
+        }
+        return projectIds;
+    }
+
+    private String normalizedKeyword(String keyword) {
+        return keyword == null ? "" : keyword.strip();
     }
 
     public static class InvalidManagerException extends RuntimeException {

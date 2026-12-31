@@ -19,7 +19,7 @@
 - **바로 이어할 작업**:
   1. `AdminProjectController`에 `GET /admin/projects` 추가 (검색어 `keyword`, 페이지네이션, 생성 완료 플래시 안내)
   2. 관리자 프로젝트 목록 Thymeleaf 템플릿 연결 (`templates/admin/projects/...`)
-  3. 서비스·컨트롤러 테스트 작성 및 검증
+  3. 컨트롤러 테스트 작성 및 검증
 
 ---
 
@@ -32,7 +32,7 @@
 | **내 작업 (`/my/tasks`)** | 초기 연동 | 로그인 사용자의 활성 프로젝트 멤버십 유무(`hasProjects`) 판정 및 빈 상태 분기 | `EP-WORK-01` (일부) | `MyTaskControllerTest` (`test`) |
 | **최초 ADMIN 부트스트랩** | 완료 | `admin-bootstrap` 비웹 콘솔 프로파일, `pg_advisory_xact_lock(1001)`, `GlobalRoleHistory` 감사 기록 | `EP-ADMIN-01`, `EP-ADMIN-04` | `AdminBootstrapServiceTest`, `ConcurrencyTest`, `RollbackTest` (`test-postgres`) |
 | **관리자 프로젝트 생성** | 완료 | `GET /admin/projects/new`, `POST /admin/projects`, 계정 행 `id ASC` `PESSIMISTIC_WRITE` 잠금, 프로젝트·초기 매니저·이력 단일 트랜잭션, `303`/`422`/`409` | `EP-ADMIN-02` | `ProjectServiceTest`, `AdminProjectControllerTest` (`test`), `ConcurrencyTest`, `RollbackTest` (`test-postgres`) |
-| **관리자 프로젝트 목록** | **진행 중** | Repository 쿼리·DTO·Service 조회/조립 구현 완료 → Controller/Template/Test 남음 | `EP-ADMIN-02` | 미작성 |
+| **관리자 프로젝트 목록** | **진행 중** | Repository 쿼리·DTO·Service 조회/조립 구현 완료 → Controller/Template/Controller 테스트 남음 | `EP-ADMIN-02` | `ProjectServiceTest` (`test`, 목록 조회 5건) |
 | **관리자 프로젝트 상세·매니저 관리** | 예정 | `GET /admin/projects/{projectId}`, 매니저 지정(`/assign`)·회수(`/revoke`)·교체(`/replace`) | `EP-ADMIN-02` | 미작성 |
 | **관리자 계정 관리·운영 상태** | 예정 | 계정 목록/상세, 활성/비활성, 전역 역할 변경(재인증·이력), 운영 상태 화면 | `EP-ADMIN-01~04`, `EP-OPS-01` | 미작성 |
 | **프로젝트 참여 신청·초대·멤버 관리** | 예정 | 공개 신청/취소, 초대 발급/수락/취소, 승인/거절, 참여자 비활성화·업무 인계 | `EP-ACCOUNT-02`, `EP-JOIN-01~03`, `EP-PROJ-02~03` | 미작성 |
@@ -55,6 +55,13 @@
 ---
 
 ## 4. 일일 작업 로그
+
+### 2026-12-31
+- **완료**:
+  - `ProjectServiceTest`에 관리자 프로젝트 목록 조회(`getAdminProjects`) 테스트 5건 작성 (정렬/DTO, 활성 매니저·멤버 집계, 이름·코드 검색, 완료/보관 상태 라벨, 20건 페이지네이션 경계)
+  - `ProjectService` 목록 조회 코드 소폭 정리 (`Map` 인터페이스 타입)
+- **다음 작업**:
+  - `AdminProjectController` `GET /admin/projects` 연결, 목록 템플릿 연동 및 컨트롤러 테스트 작성
 
 ### 2026-12-30
 - **완료**:

@@ -4,6 +4,7 @@ import com.devflow.domain.Project;
 import com.devflow.domain.ProjectMembership;
 import com.devflow.domain.ProjectMembershipHistory;
 import com.devflow.domain.User;
+import com.devflow.dto.AdminProjectListDto;
 import com.devflow.dto.CreateProjectForm;
 import com.devflow.repository.ProjectMembershipHistoryRepository;
 import com.devflow.repository.ProjectMembershipRepository;
@@ -21,12 +22,14 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.*;
@@ -114,6 +117,13 @@ public class ProjectServiceTest {
                 Arguments.of(date, date),
                 Arguments.of(date, date.plusDays(1))
         );
+    }
+
+    // 프로젝트 이름 변경 메서드
+    private Long createProject(String name) {
+        CreateProjectForm form = createForm();
+        form.setName(name);
+        return projectService.createProject(admin.getId(), form);
     }
 
     // 프로젝트 생성 성공
@@ -430,5 +440,152 @@ public class ProjectServiceTest {
 
             assertThat(history.getCreatedAt()).isNotNull();
         });
+    }
+
+    // 기본 조회 - id desc 정렬, DTO 확인
+    @Test
+    void getAdminProjectsReturnsProjectsOrderedByIdDesc() {
+
+        Long firstId = createProject("test1");
+        Long secondId = createProject("test2");
+
+        em.flush();
+        em.clear();
+
+        Page<AdminProjectListDto> result = projectService.getAdminProjects(null, 1);
+
+        assertThat(result.getTotalElements()).isEqualTo(2);
+        assertThat(result.getContent())
+                .extracting(AdminProjectListDto::id)
+                .containsExactly(secondId, firstId);
+
+        AdminProjectListDto latest = result.getContent().get(0);
+        assertThat(latest.name()).isEqualTo("test2");
+        assertThat(latest.projectCode()).isEqualTo(String.format(Locale.ROOT, "DF-%03d", secondId));
+        assertThat(latest.joinPolicyName()).isEqualTo("초대 전용");
+        assertThat(latest.statusLabel()).isEqualTo("진행 중");
+        assertThat(latest.managerNames()).isEqualTo("manager1, manager2");
+        assertThat(latest.memberCount()).isEqualTo(2L);
+    }
+
+    // 활성 매니저 이름, 활성 참여 인원만 집계 확인
+    @Test
+    void getAdminProjectsCountsOnlyActiveMembersAndManagers() {
+
+        User participant = userRepository.save(new User("test1@test.com", "test", "test1"));
+        User inactiveMember = userRepository.save(new User("test2@test.com", "test", "test2"));
+
+        Long projectId = createProject("test project");
+        Project project = projectRepository.findById(projectId).orElseThrow();
+
+        // 일반 활성 참여자 1명 추가
+        membershipRepository.save(ProjectMembership.createParticipant(project, participant));
+
+        // 비활성 멤버십 1명 추가 후 DB에서 INACTIVE 처리
+        ProjectMembership ended = membershipRepository.save(ProjectMembership.createParticipant(project, inactiveMember));
+        em.flush();
+        jdbcTemplate.update("""
+            update project_memberships
+            set status = 'INACTIVE', ended_at = CURRENT_TIMESTAMP
+            where id = ?
+            """, ended.getId());
+
+        // 기존 매니저 1명 manager2는 계정 자체를 비활성화
+        deactivateUser(manager2.getId());
+
+        Page<AdminProjectListDto> result = projectService.getAdminProjects("", 1);
+
+        AdminProjectListDto row = result.getContent().get(0);
+        // 활성 매니저는 manager1뿐 (manager2는 비활성 계정, participant는 일반 참여자)
+        assertThat(row.managerNames()).isEqualTo("manager1");
+        // 활성 참여 인원은 manager1 + participant = 2명 (비활성 계정·비활성 멤버십 제외)
+        assertThat(row.memberCount()).isEqualTo(2L);
+    }
+
+    // 이름, 프로젝트 코드 검색, 검색 결과 없음
+    @Test
+    void getAdminProjectsFiltersByNameAndCode() {
+
+        Long alphaId = createProject("project1 alpha");
+        Long betaId = createProject("project2");
+
+        em.flush();
+        em.clear();
+
+        // 1) 이름 부분 검색 (대소문자 무시 + 앞뒤 공백 무시)
+        Page<AdminProjectListDto> byName = projectService.getAdminProjects("  alpha  ", 1);
+        assertThat(byName.getContent()).extracting(AdminProjectListDto::id).containsExactly(alphaId);
+
+        // 2) 프로젝트 코드 검색 (소문자 입력도 매칭)
+        String betaCode = String.format(Locale.ROOT, "df-%03d", betaId);
+        Page<AdminProjectListDto> byCode = projectService.getAdminProjects(betaCode, 1);
+        assertThat(byCode.getContent()).extracting(AdminProjectListDto::id).containsExactly(betaId);
+
+        // 3) 공백만 입력 -> 전체 조회
+        Page<AdminProjectListDto> blank = projectService.getAdminProjects("   ", 1);
+        assertThat(blank.getTotalElements()).isEqualTo(2);
+
+        // 4) 일치하는 결과 없음 -> 예외 없이 빈 페이지 반환
+        Page<AdminProjectListDto> empty = projectService.getAdminProjects("test", 1);
+        assertThat(empty.getContent()).isEmpty();
+        assertThat(empty.getTotalElements()).isZero();
+    }
+
+    // 완료, 보관된 프로젝트 우선순위 확인
+    @Test
+    void getAdminProjectsReflectsCompletedAndArchivedStatus() {
+
+        Long completedId = createProject("완료 프로젝트");
+        Long archivedId = createProject("보관 프로젝트");
+
+        em.flush();
+        jdbcTemplate.update("update projects set status = 'COMPLETED' where id = ?", completedId);
+        jdbcTemplate.update("""
+            update projects
+            set status = 'COMPLETED', archived_at = CURRENT_TIMESTAMP
+            where id = ?
+            """, archivedId);
+        em.clear();
+
+        Page<AdminProjectListDto> result = projectService.getAdminProjects(null, 1);
+
+        // id desc 순서이므로 archivedId가 0번, completedId가 1번
+        assertThat(result.getContent().get(0).statusLabel()).isEqualTo("보관됨");
+        assertThat(result.getContent().get(1).statusLabel()).isEqualTo("완료");
+    }
+
+    // 페이지 경계 테스트 - 20건 경계
+    @Test
+    void getAdminProjectsPaginatesBy20AndHandlesEdgePages() {
+
+        // 프로젝트 21개 생성
+        for (int i = 1; i <= 21; i++) {
+            createProject("프로젝트" + i);
+        }
+
+        em.flush();
+        em.clear();
+
+        // 1페이지 - 20건
+        Page<AdminProjectListDto> page1 = projectService.getAdminProjects(null, 1);
+        assertThat(page1.getContent()).hasSize(20);
+        assertThat(page1.getTotalElements()).isEqualTo(21);
+        assertThat(page1.getTotalPages()).isEqualTo(2);
+
+        // 2페이지 - 나머지 1건
+        Page<AdminProjectListDto> page2 = projectService.getAdminProjects(null, 2);
+        assertThat(page2.getContent()).hasSize(1);
+        assertThat(page2.getTotalElements()).isEqualTo(21);
+
+        // 0 이하 페이지 - 1페이지로 보정
+        Page<AdminProjectListDto> pageZero = projectService.getAdminProjects(null, 0);
+        assertThat(pageZero.getNumber()).isZero();
+        assertThat(pageZero.getContent()).hasSize(20);
+
+        // 범위 초과 페이지 - content는 비지만 totalElements/totalPages 유지
+        Page<AdminProjectListDto> outOfRange = projectService.getAdminProjects(null, 3);
+        assertThat(outOfRange.getContent()).isEmpty();
+        assertThat(outOfRange.getTotalElements()).isEqualTo(21);
+        assertThat(outOfRange.getTotalPages()).isEqualTo(2);
     }
 }

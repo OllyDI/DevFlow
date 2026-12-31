@@ -140,16 +140,17 @@ public class ProjectService {
         return userRepository.findManagerCandidates(User.AccountStatus.ACTIVE);
     }
 
+    // 어드민 - 프로젝트 목록 조회
     @Transactional(readOnly = true)
     public Page<AdminProjectListDto> getAdminProjects(String keyword, int page) {
 
-        String normalizedKeyword = normalizedKeyword(keyword);
+        String normalizeKeyword = normalizedKeyword(keyword);
 
         // 페이지 생성
         Pageable pageable = PageRequest.of(Math.max(page, 1) - 1, ADMIN_PROJECT_PAGE_SIZE);
 
         // 프로젝트 기본 목록 조회
-        Page<AdminProjectSummaryDto> summaries = projectRepository.findAdminProjectSummaries(normalizedKeyword, pageable);
+        Page<AdminProjectSummaryDto> summaries = projectRepository.findAdminProjectSummaries(normalizeKeyword, pageable);
 
         // 조회된 프로젝트가 없을 경우 빈 페이지 반환
         if (summaries.isEmpty()) {
@@ -196,7 +197,7 @@ public class ProjectService {
         );
 
         // 프로젝트 id 별로 리스트에 정리
-        HashMap<Long, List<String>> namesByProjectId = new HashMap<>();
+        Map<Long, List<String>> namesByProjectId = new HashMap<>();
         for (ProjectManagerNameDto row : rows) {
             if (!namesByProjectId.containsKey(row.projectId())) {
                 namesByProjectId.put(row.projectId(), new ArrayList<>());
